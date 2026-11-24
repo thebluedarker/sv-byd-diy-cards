@@ -217,6 +217,9 @@
     border-bottom:1px solid var(--line);color:#d3d7dd;font-size:12.5px;font-weight:700;letter-spacing:.06em}
   .subhead .ic{width:17px;height:17px;border-radius:50%;border:1px solid var(--gold-deep);
     display:inline-flex;align-items:center;justify-content:center;color:var(--gold-2);font-size:10px;flex:0 0 auto}
+  /* 激奏 / 结晶：卡面上标题前的圆圈里印的就是费用数字，这里把图标直接换成数字 */
+  .subhead .ic.num{width:auto;min-width:17px;padding:0 2px;border-radius:9px;box-sizing:content-box;
+    font-size:11.5px;font-weight:700;color:var(--gold-2);letter-spacing:0}
   /* 附属文本框按类型区分：纹章 / 信仰 / 激奏 / 结晶 */
   .subpanel.faith .subhead .ic{border-color:#c8a86a;color:#f2d79a}
   .subpanel.accel .subhead .ic{border-color:#7b6fae;color:#c0adf0}
@@ -532,11 +535,43 @@ function splitEff(raw){
   if(!txt) return [];
   txt = txt.replace(/\n[ \t\u3000]*\n+/g, '\n');          // 空行 = 留白，压成一个换行
 
-  return txt.split(MK_SPLIT).map(seg=>{
-    const lines = seg.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-    if(!lines.length) return null;
-    return mergeWraps(lines).map(l=>restoreMarks(l.replace(/_(\d+|[Xx]|\*)/g, ' $1')));
-  }).filter(Boolean);
+  // 块 = JSON 里的一段文本（作者画的分隔线 MK_SPLIT 也是一段），块与块之间画一条分隔线。
+  // 块内不再切块：不同时点只是换行，换文本槽（入场曲 / 进化时 / 超进化时）也只是另起一行。
+  const out = [];
+  txt.split(MK_SPLIT).forEach(seg=>{
+    // 只剩标签的行（印卡机常留下孤零零的 </span>）不算内容
+    const lines = seg.split(/\r?\n/).map(s=>s.trim())
+      .filter(s=>s && s.replace(/[\uE000-\uE003]/g,'').trim());
+    if(!lines.length) return;
+    out.push(splitTiming(mergeWraps(lines))
+      .map(l=>restoreMarks(l.replace(/_(\d+|[Xx]|\*)/g, ' $1'))));
+  });
+  return out;
+}
+
+// 影之诗的「自己的回合开始时，…」「自己的回合结束时，…」是两个不同的时点，卡面上分行写。
+// 若两句被排进同一行，就在第二个时点处断行（同一时点的连续几句仍连着）；
+// 第一个时点前面的说明句（如「信仰值起始为0。」）留在原地，不单独拆出去。
+const TRIG_RE = /(自己的回合开始时|自己的回合结束时|自己的回合中|自己的回合结束前|对手的回合开始时|对手的回合结束时|对手的回合中|对手的回合结束前)/g;
+function splitTiming(lines){
+  let text = lines.join('\n');
+  const cuts = [];
+  let cur = null;
+  TRIG_RE.lastIndex = 0;
+  let m;
+  while((m = TRIG_RE.exec(text))){
+    const pos = m.index;
+    // 只看行首 / 句末标点之后（前面的 span 闭合占位符先剥掉，不然「。」被挤开就不认了）
+    const pre = text.slice(0, pos).replace(/[\uE001\uE003]+$/,'');
+    if(!(pos === 0 || /[\n。！？；]\s*$/.test(pre))) continue;
+    if((pre.match(/「/g)||[]).length - (pre.match(/」/g)||[]).length > 0) continue;  // 引号里的不算
+    const t = m[1];
+    if(!cur){ cur = t; continue; }
+    if(t !== cur){ cuts.push(pos); cur = t; }
+  }
+  // 切点处补一个换行即可（本来就换行的不用补），不切块、不加间距
+  cuts.sort((a,b)=>b-a).forEach(p=>{ if(text[p-1] !== '\n') text = text.slice(0,p) + '\n' + text.slice(p); });
+  return text.split('\n').map(l=>l.trim()).filter(Boolean);
 }
 
 // 印卡机的换行有一部分只是排版折行（比如括号里的关键字列表被折成两行），
@@ -576,7 +611,10 @@ function subBlock(c){
       <div class="refhint">它出现在下列卡牌的效果里；点卡名可以跳过去看完整效果。</div></div>`;
   }
   const isAura = r => r.k==='crest' || r.k==='faith' || /^(纹章|信仰|激奏|结晶)\s*[：:]/.test(r.n||'');
-  const refs = (c.refs || []).filter(r => !isAura(r));
+  // 旧版卡图可能引用新版已删掉的衍生物：优先用这一版自己的引用清单
+  const vIm = (c.images||[])[curImg];
+  const vRefs = (vIm && vIm.eff && Array.isArray(vIm.eff.refs)) ? vIm.eff.refs : null;
+  const refs = (vRefs || c.refs || []).filter(r => !isAura(r));
   if(!refs.length) return '';
   const chips = refs.map(r=> r.id
       ? `<span class="refchip" onclick="openById('${r.id}')">${esc(r.n)}</span>`
@@ -656,7 +694,7 @@ function openCard(c){
     ${c.source==='official'
       ? '<div class="notice">本站未收录这张附属卡牌的成卡图；费用、攻击力与能力按《影之诗：超凡世界》官方网站的卡牌页整理。</div>'
       : (hasImg||ghost?'':'<div class="notice">这张卡暂无成卡图，左侧为按卡牌数据生成的占位卡面，效果文字以上方为准。</div>')}
-    ${subBlock(c)}
+    <div id="refHost">${subBlock(c)}</div>
     <div class="btnbar">
       <button class="iconbtn" title="复制卡名" onclick="copyName()">❐</button>
       <button class="mainbtn" onclick="viewSeries()"><span class="mi">⌕</span>查看同系列卡牌</button>
@@ -735,11 +773,12 @@ function renderText(){
         `<p>${b.map(ln=>own?markDiff(ln,baseNorm):ln).join('<br>')}</p>`).join('')
     : `<p style="color:#727984">${empty}</p>`;
   const subHtml = src.crest ? subPanel(subKind(src.crest), src.crest, baseNorm, own) : '';
-  // 差异可能只出现在纹章/信仰面板里（比如新版多了【入场曲】），提示要跟着一起判断
-  if(html.includes('class="vmark"') || subHtml.includes('class="vmark'))
+  // 提示只放在真正有高亮的那一块：差异在正文里就放正文下方，在纹章面板里就放纹章面板里
+  if(html.includes('class="vmark"'))
     html += '<div class="diffnote">金色为与当前启用文本（最新版）不同的地方</div>';
   $('#effPanel').innerHTML = html;
   $('#subHost').innerHTML = subHtml;
+  const rh = $('#refHost'); if(rh) rh.innerHTML = subBlock(c);   // 切版本后「附属卡牌」跟着换
 
   // 切版本后文本区淡入一次，避免「换了但看不出变化」
   const ep = $('#effPanel');
@@ -747,13 +786,20 @@ function renderText(){
 }
 
 function subPanel(kind, txt, base, own){
+  const cost = (curCard && curCard.subCost != null) ? curCard.subCost : null;
+  // 卡面上「激奏 / 结晶」前面的圆圈里就是费用数字，标题照着来：圆圈换成数字，后面跟词条名
+  const icon = cost!=null
+    ? `<span class="ic num" title="${esc(kind.title)} ${esc(cost)}">${esc(cost)}</span>`
+    : `<span class="ic">${kind.icon}</span>`;
   const blocks = splitEff(txt);
   const inner = blocks.length
     ? blocks.map((b,i)=>(i?'<div class="effsep"></div>':'') +
         `<p>${b.map(ln=>own?markDiff(ln,base):ln).join('<br>')}</p>`).join('')
     : txt;
-  return `<div class="subpanel ${kind.cls}"><div class="subhead"><span class="ic">${kind.icon}</span>${kind.title}</div>
-    <div class="subbody">${inner}</div></div>`;
+  const note = inner.includes('class="vmark"')
+    ? '<div class="diffnote">金色为与当前启用文本（最新版）不同的地方</div>' : '';
+  return `<div class="subpanel ${kind.cls}"><div class="subhead">${icon}${esc(kind.title)}</div>
+    <div class="subbody">${inner}${note}</div></div>`;
 }
 
 function updateEdges(){
