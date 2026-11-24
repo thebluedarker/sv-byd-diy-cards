@@ -603,6 +603,28 @@ function openModal(i){
 // 没有独立卡图的条目：不占列表位置，curIndex 置 -1（前后翻页按钮自动禁用）
 function openGhost(g){ curIndex=-1; openCard(g); }
 
+// 左侧信息栏（仿官网两列：类型/稀有度/职业/费用/攻防/画师/日期/分类）
+// 单独成函数是为了切版本时能跟着刷新：版本之间改过费用的卡（如 你与我 2→1），费用要跟当前这版卡图一致
+function renderInfo(c){
+  const info=[];
+  if(c.isSub) info.push(infoRow('归属', c.subLabel || '附属卡牌'));
+  info.push(infoRow('类型', c.type && c.type!=='未知' ? c.type : '-'));
+  if(c.rare && c.rare!=='未知') info.push(infoRow('稀有度', c.rare+'卡', RARE_CLS[c.rare]));
+  if(c.cls && c.cls!=='未知' && c.cls!=='附属') info.push(infoRow('职业', c.cls));
+  const vIm = (c.images||[])[curImg];
+  const vCost = (vIm && vIm.eff && vIm.eff.cost!==undefined) ? vIm.eff.cost : c.cost;
+  if(vCost!==null && vCost!==undefined && vCost!=='')
+    info.push(infoRow('费用', String(vCost) + (String(vCost)!==String(c.cost) ? '（旧版）' : '')));
+  if(c.attack||c.defence) info.push(infoRow('攻击 / 体力', `${c.attack||'—'} / ${c.defence||'—'}`));
+  if(c.trait) info.push(infoRow('类型词条', c.trait));
+  if(c.illus) info.push(infoRow('画师', c.illus));
+  if(c.date) info.push(infoRow('日期', c.date));
+  if(c.source!=='official') info.push(infoRow('DIY', '渐染悲凉'));
+  if(c.series && c.series!=='json') info.push(infoRow('分类', c.series));
+  if(c.isSub && (c.fromNames||[]).length) info.push(infoRow('出现于', (c.fromNames||[]).length+' 张卡牌'));
+  $('#infoGrid').innerHTML = info.join('');
+}
+
 function openCard(c){
   curCard=c; curImg=0;
   const hasImg = !!(c.images && c.images.length);
@@ -612,21 +634,7 @@ function openCard(c){
   $('.viewtoggle').style.display = hasImg ? 'flex' : 'none';
   setView(curView);
 
-  // 左侧信息栏（仿官网两列：类型/稀有度/职业/费用/攻防/画师/日期/分类）
-  const info=[];
-  if(c.isSub) info.push(infoRow('归属', c.subLabel || '附属卡牌'));
-  info.push(infoRow('类型', c.type && c.type!=='未知' ? c.type : '-'));
-  if(c.rare && c.rare!=='未知') info.push(infoRow('稀有度', c.rare+'卡', RARE_CLS[c.rare]));
-  if(c.cls && c.cls!=='未知' && c.cls!=='附属') info.push(infoRow('职业', c.cls));
-  if(c.cost!==null && c.cost!==undefined && c.cost!=='') info.push(infoRow('费用', c.cost));
-  if(c.attack||c.defence) info.push(infoRow('攻击 / 体力', `${c.attack||'—'} / ${c.defence||'—'}`));
-  if(c.trait) info.push(infoRow('类型词条', c.trait));
-  if(c.illus) info.push(infoRow('画师', c.illus));
-  if(c.date) info.push(infoRow('日期', c.date));
-  if(c.source!=='official') info.push(infoRow('DIY', '渐染悲凉'));
-  if(c.series && c.series!=='json') info.push(infoRow('分类', c.series));
-  if(c.isSub && (c.fromNames||[]).length) info.push(infoRow('出现于', (c.fromNames||[]).length+' 张卡牌'));
-  $('#infoGrid').innerHTML = info.join('');
+  renderInfo(c);
 
   // 右侧：标题 + 效果正文（每条能力独立成段，段间加分隔线）+ 纹章子面板 + 附属卡牌 + 按钮栏
   const d=$('#detail');
@@ -803,7 +811,7 @@ function renderGallery(){
   }
 }
 
-function pickVer(n){ curImg=n; renderGallery(); renderText(); }
+function pickVer(n){ curImg=n; renderGallery(); renderInfo(curCard); renderText(); }
 function setView(v){
   curView=v;
   $('#vtFace').classList.toggle('on',v==='face');
