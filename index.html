@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>渐染悲凉 的 DIY · 超凡世界卡牌图鉴</title>
+<meta name="description" content="「渐染悲凉」的超凡世界 DIY 卡牌图鉴：检索、浏览全部 DIY 卡牌与成卡图。">
+<meta property="og:title" content="渐染悲凉 的 DIY · 超凡世界卡牌图鉴">
+<meta property="og:description" content="「渐染悲凉」的超凡世界 DIY 卡牌图鉴：检索、浏览全部 DIY 卡牌与成卡图。">
+<meta property="og:type" content="website">
+<meta name="author" content="渐染悲凉">
+<style>
+  :root{
+    --bg:#131519; --bg2:#171a1f;
+    --panel:rgba(255,255,255,.035); --panel-2:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.16);
+    --ink:#e9ebef; --sub:#a1a7b1; --dim:#727984;
+    --gold:#c9ad74; --gold-2:#e0c48c; --gold-deep:#a8894d;
+    --gold-soft:rgba(201,173,116,.14);
+    --r-虹:#c56bb8; --r-金:#d3ab54; --r-银:#aab3bf; --r-铜:#b07b4f;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  body{margin:0;color:var(--ink);line-height:1.6;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;background:var(--bg);position:relative}
+  /* 深色背景 + 柔和辉光 + 细斜纹，贴近官网质感 */
+  body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(1100px 620px at 18% -10%, rgba(90,110,150,.16), transparent 62%),
+      radial-gradient(900px 560px at 100% 8%, rgba(150,120,70,.10), transparent 60%),
+      linear-gradient(180deg,#161a20 0%, #131519 55%, #101216 100%)}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+    background-image:repeating-linear-gradient(118deg, rgba(255,255,255,.022) 0 1px, transparent 1px 96px)}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-thumb{background:#2c313a;border-radius:6px;border:2px solid #14161a}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .wrap{max-width:1320px;margin:0 auto;padding:0 24px 90px}
+
+  /* 头部 */
+  header.hero{padding:52px 0 26px;text-align:center;position:relative}
+  .kicker{font-size:11px;letter-spacing:.42em;color:var(--gold);font-weight:700;margin-bottom:14px;
+    text-transform:uppercase}
+  h1{font-size:38px;margin:0 0 10px;font-weight:800;letter-spacing:.02em;
+    background:linear-gradient(180deg,#ffffff,#cfd4dc);-webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent}
+  h1 em{font-style:normal;background:linear-gradient(180deg,#f0dcae,#c9ad74);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .lead{max-width:720px;margin:0 auto;color:var(--sub);font-size:13.5px}
+  .meta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .meta div{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    padding:12px 20px;min-width:104px;backdrop-filter:blur(6px)}
+  .meta div[title]{cursor:help}
+  .meta b{display:block;font-size:22px;color:var(--gold-2);font-weight:800;line-height:1.25}
+  .meta span{font-size:11.5px;color:var(--dim);letter-spacing:.06em}
+  .topbtn{position:absolute;right:0;top:56px;font-size:12px;padding:8px 15px;border-radius:5px;
+    border:1px solid var(--line);background:var(--panel);color:var(--sub);cursor:pointer;
+    letter-spacing:.03em}
+  .topbtn:hover{border-color:var(--gold);color:var(--gold-2)}
+
+  /* 搜索筛选面板 */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:18px 20px;margin-bottom:26px;backdrop-filter:blur(6px)}
+  .searchrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .searchbox{flex:1;min-width:240px;position:relative}
+  .searchbox input{width:100%;font-size:14.5px;padding:12px 16px 12px 42px;border:1px solid var(--line);
+    border-radius:5px;outline:none;background:rgba(0,0,0,.28);color:var(--ink)}
+  .searchbox input::placeholder{color:#5f6672}
+  .searchbox input:focus{border-color:var(--gold-deep);background:rgba(0,0,0,.4)}
+  .searchbox::before{content:"⌕";position:absolute;left:15px;top:50%;transform:translateY(-52%);
+    font-size:20px;color:var(--dim)}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--sub);border-radius:5px;
+    padding:10px 16px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--gold-deep);color:var(--gold-2)}
+  .filters{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px}
+  .fgroup{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .fgroup>span{font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.1em;margin-right:2px}
+  .chip{font-size:12px;padding:5px 12px;border-radius:4px;border:1px solid var(--line);
+    background:rgba(255,255,255,.03);color:var(--sub);cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--gold-deep);color:var(--gold-2)}
+  .chip.on{background:var(--gold-soft);color:var(--gold-2);border-color:var(--gold-deep);font-weight:700}
+  .resultbar{display:flex;justify-content:space-between;align-items:center;margin:0 2px 18px;
+    font-size:12.5px;color:var(--dim)}
+  .resultbar b{color:var(--gold-2);font-size:15px}
+  select.sort{font-size:12.5px;padding:7px 11px;border:1px solid var(--line);border-radius:5px;
+    background:rgba(0,0,0,.3);color:var(--ink);outline:none;cursor:pointer}
+  .rbright{display:flex;align-items:center;gap:14px}
+  /* 附属卡牌开关：token / 纹章 / 信仰 默认不混进图鉴 */
+  .subtoggle{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--dim);
+    cursor:pointer;user-select:none;padding:6px 11px;border:1px solid var(--line);border-radius:5px;
+    background:rgba(0,0,0,.22);transition:.15s}
+  .subtoggle:hover{color:var(--ink);border-color:var(--gold-deep)}
+  .subtoggle input{appearance:none;width:13px;height:13px;border:1px solid var(--line);border-radius:3px;
+    background:rgba(0,0,0,.4);position:relative;cursor:pointer;margin:0}
+  .subtoggle input:checked{background:var(--gold-deep);border-color:var(--gold-deep)}
+  .subtoggle input:checked::after{content:'✓';position:absolute;left:1.5px;top:-3px;font-size:11px;color:#1a1409}
+  .subtoggle input:checked+span{color:var(--gold-2)}
+
+  /* 卡牌网格：无白色容器，卡牌悬浮 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(154px,1fr));gap:20px 18px}
+  .card{position:relative;cursor:pointer;transition:transform .18s ease,filter .18s ease;
+    filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
+  .card:hover{transform:translateY(-7px);filter:drop-shadow(0 16px 26px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(201,173,116,.18))}
+  .thumb{width:100%;aspect-ratio:76/100;display:flex;align-items:center;justify-content:center;position:relative}
+  .thumb img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+  .thumb .noimg{width:78%;aspect-ratio:76/100;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--dim);font-size:12px;text-align:center;padding:12px;line-height:1.5;
+    border:1px dashed var(--line-2);border-radius:8px;background:rgba(255,255,255,.02)}
+  .imgcount{position:absolute;right:6px;top:6px;font-size:10px;background:rgba(0,0,0,.66);
+    color:#e6dcc4;border-radius:4px;padding:2px 6px;border:1px solid rgba(201,173,116,.3)}
+  .imgcount.only{left:6px;right:auto;color:#cbd2dc;border-color:rgba(255,255,255,.18);background:rgba(0,0,0,.6)}
+  .imgcount.sub{left:6px;right:auto;top:30px;color:#f0dfb6;border-color:rgba(201,173,116,.5);background:rgba(60,46,20,.85)}
+
+  /* 无卡图时的数据占位卡（纯 CSS，不伪造卡图） */
+  .phwrap{display:flex;justify-content:center;align-items:center;width:100%;font-size:10px}
+  .phwrap.ph-big{font-size:20px}
+  .phcard{position:relative;width:15em;aspect-ratio:76/100;border-radius:.7em;
+    border:2px solid var(--cc,#8b93a0);
+    background:radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.10), transparent 62%),
+      linear-gradient(165deg,#23272e,#15171b 58%,#101215);
+    box-shadow:0 .8em 1.8em rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.05);
+    display:flex;flex-direction:column;padding:1.4em .9em .9em;color:var(--ink)}
+  .phcard::before{content:"";position:absolute;inset:.45em;border:1px solid rgba(255,255,255,.09);
+    border-radius:.35em;pointer-events:none}
+  .ph-cost{position:absolute;left:-.5em;top:-.5em;width:2.4em;height:2.4em;border-radius:50%;
+    border:2px solid var(--cc,#8b93a0);background:#12151a;color:#f2f4f7;
+    display:flex;align-items:center;justify-content:center;font-size:1.45em;font-weight:800;line-height:1}
+  .ph-name{margin:.1em 0 .6em;padding-bottom:.45em;text-align:center;font-size:1.12em;font-weight:800;
+    color:#f0f2f5;border-bottom:1px solid rgba(255,255,255,.12);word-break:break-all;line-height:1.35}
+  .ph-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;
+    color:#8f97a3;font-size:.92em;text-align:center}
+  .ph-type{font-size:1.45em;color:var(--cc,#8b93a0);letter-spacing:.12em}
+  .ph-foot{display:flex;justify-content:space-between;font-weight:800;font-size:1.05em;color:#e7eaee;
+    padding:0 .1em}
+
+  .empty{text-align:center;padding:80px 20px;color:var(--dim)}
+  .empty div{font-size:38px;margin-bottom:10px;opacity:.5}
+
+  /* 详情弹窗（官网式：左卡图+信息栏 / 右效果面板 / 底部按钮） */
+  .overlay{position:fixed;inset:0;background:rgba(8,9,12,.86);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:26px;backdrop-filter:blur(5px)}
+  .overlay.show{display:flex}
+  .modal{position:relative;max-width:1180px;width:100%;max-height:94vh;overflow:auto;
+    background:linear-gradient(180deg,#191c22 0%,#14161a 100%);
+    border:1px solid rgba(201,173,116,.26);border-radius:9px;
+    box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)}
+  .close{position:absolute;right:14px;top:12px;border:1px solid var(--line);background:rgba(0,0,0,.4);
+    color:var(--sub);width:32px;height:32px;border-radius:5px;font-size:18px;cursor:pointer;z-index:6;line-height:1}
+  .close:hover{border-color:var(--gold);color:var(--gold-2)}
+  .modalbody{display:grid;grid-template-columns:42% 58%}
+  /* 仅图卡：单列大图，方便直接读原图里的效果文字 */
+  .modalbody.solo{grid-template-columns:1fr}
+  .modalbody.solo .leftcol{border-right:none;border-bottom:1px solid var(--line)}
+  .modalbody.solo .gallery .mainimg{width:100%;max-height:72vh}
+
+  .leftcol{padding:30px 28px 24px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .viewtoggle{display:flex;gap:6px;align-self:flex-start;margin-bottom:14px}
+  .vt{font-size:11.5px;padding:5px 13px;border:1px solid var(--line);border-radius:4px;
+    background:rgba(255,255,255,.03);color:var(--sub);cursor:pointer;white-space:nowrap}
+  .vt.on{background:var(--gold-soft);color:var(--gold-2);border-color:var(--gold-deep);font-weight:700}
+  .cardstage{display:flex;justify-content:center;align-items:flex-start;min-height:260px;flex:1;width:100%}
+  .gallery .mainimg{max-width:100%;max-height:54vh;object-fit:contain;display:block}
+  .gallery .mainimg.face{filter:drop-shadow(0 16px 34px rgba(0,0,0,.6))}
+  .gallery .mainimg.full{border-radius:6px;border:1px solid var(--line)}
+  .gallery .noimg{color:var(--dim);font-size:13px;padding:80px 0}
+
+  /* 多版本：同一位置单张显示，版本靠下方缩略图切换 */
+  .vbar{display:none}
+  .vbar.show{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:11px;
+    font-size:11px;letter-spacing:.06em;color:#8b929d;white-space:nowrap}
+  .vbar b{color:var(--gold-2);font-weight:700;border:1px solid var(--gold-deep);
+    background:var(--gold-soft);border-radius:3px;padding:2px 9px;letter-spacing:.04em}
+  .vbar .hint{color:#6d747f}
+  .vbar .vtag{color:#9fd0a8;border:1px solid rgba(120,190,140,.38);background:rgba(80,160,100,.12);
+    border-radius:3px;padding:1px 7px;font-size:10px;letter-spacing:.04em}
+  .vbar .vtag.cur{color:#9fb6d0;border-color:rgba(120,160,190,.38);background:rgba(80,120,160,.12)}
+
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .thumbs img{width:52px;height:67px;object-fit:contain;object-position:center;cursor:pointer;opacity:.5;
+    border:1px solid transparent;border-radius:4px;padding:2px;transition:.15s}
+  .thumbs img:hover{opacity:.85}
+  .thumbs img.on{opacity:1;border-color:var(--gold-deep);background:rgba(255,255,255,.05)}
+  .phbig{font-size:16px}
+  .divider{height:1px;background:var(--line);margin:22px 0 18px}
+
+  /* 信息栏：仿官网两列，标签暗、值亮 */
+  .infogrid{display:grid;grid-template-columns:1fr 1fr;gap:11px 26px;font-size:13px}
+  .it{display:flex;gap:10px;min-width:0}
+  .it .lb{color:var(--dim);flex:0 0 auto;white-space:nowrap}
+  .it .vl{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vl.c-虹{color:var(--r-虹)} .vl.c-金{color:var(--r-金)} .vl.c-银{color:var(--r-银)} .vl.c-铜{color:var(--r-铜)}
+
+  .rightcol{padding:30px 30px 26px;display:flex;flex-direction:column;min-width:0}
+  .d-title{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:.02em}
+  .d-sub{font-size:11.5px;color:var(--dim);letter-spacing:.08em;margin-bottom:16px}
+  .effpanel{background:rgba(255,255,255,.032);border:1px solid var(--line);border-radius:6px;
+    padding:20px 22px;font-size:14.5px;line-height:1.95;color:#dcdfe4}
+  .effpanel p{margin:0;white-space:pre-wrap;word-break:break-word}
+  /* 切换版本时文本区轻微淡入，明确「这里的文字换过了」 */
+  .effpanel.swap{animation:swapIn .34s ease-out}
+  @keyframes swapIn{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}
+  /* 旧版卡图的效果：与当前启用文本不同的句子标金 */
+  .vmark{background:rgba(201,173,116,.26);color:#ffe9bd;border-radius:2px;padding:0 1px;
+    box-shadow:inset 0 -1px 0 rgba(214,186,126,.75)}
+  .diffnote{margin-top:10px;font-size:11px;color:#8b7a58;letter-spacing:.04em}
+  /* 效果条目之间的分隔线：两端渐隐的金线 */
+  .effsep{height:1px;margin:19px 0;
+    background:linear-gradient(90deg,rgba(201,173,116,0),rgba(201,173,116,.62) 10%,
+      rgba(201,173,116,.62) 90%,rgba(201,173,116,0))}
+  .effpanel span[style]{color:#eccd8a!important}
+  .effpanel strong{color:var(--gold-2)}
+  .subpanel{margin-top:14px;background:rgba(255,255,255,.028);border:1px solid var(--line);
+    border-radius:6px;overflow:hidden}
+  .subhead{display:flex;align-items:center;gap:9px;padding:9px 15px;background:rgba(255,255,255,.045);
+    border-bottom:1px solid var(--line);color:#d3d7dd;font-size:12.5px;font-weight:700;letter-spacing:.06em}
+  .subhead .ic{width:17px;height:17px;border-radius:50%;border:1px solid var(--gold-deep);
+    display:inline-flex;align-items:center;justify-content:center;color:var(--gold-2);font-size:10px;flex:0 0 auto}
+  /* 附属文本框按类型区分：纹章 / 信仰 / 激奏 / 结晶 */
+  .subpanel.faith .subhead .ic{border-color:#c8a86a;color:#f2d79a}
+  .subpanel.accel .subhead .ic{border-color:#7b6fae;color:#c0adf0}
+  .subpanel.crystal .subhead .ic{border-color:#4f8e8a;color:#8fd6cf}
+  .subbody{padding:13px 16px;font-size:13.8px;line-height:1.9;color:#d6d9df;white-space:pre-wrap;word-break:break-word}
+  .subbody p{margin:0}
+  .subbody .effsep{margin:15px 0}
+  .subbody span[style]{color:#eccd8a!important}
+  .notice{font-size:12px;color:var(--gold-2);background:var(--gold-soft);
+    border:1px solid rgba(201,173,116,.3);border-radius:5px;padding:10px 14px;margin-top:14px}
+
+  /* 详情页：附属卡牌（token / 纹章 / 信仰） */
+  .subrefs{margin-top:16px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.022);
+    padding:13px 15px}
+  .subrefs .sublabel{font-size:11.5px;color:#8b929d;letter-spacing:.08em;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px}
+  .subrefs .sublabel::before{content:'◈';color:var(--gold-deep);font-size:10px}
+  .refchips{display:flex;flex-wrap:wrap;gap:8px}
+  .refchip{font-size:12px;padding:5px 11px;border:1px solid rgba(201,173,116,.34);border-radius:4px;
+    background:rgba(201,173,116,.08);color:#dfd3b6;cursor:pointer;transition:.14s}
+  .refchip:hover{border-color:var(--gold);background:rgba(201,173,116,.2);color:#fff}
+  .refchip.nolink{cursor:default;border-style:dashed;color:#9aa1ac}
+  .refchip.nolink:hover{border-color:rgba(201,173,116,.34);background:transparent;color:#9aa1ac}
+  .refhint{font-size:11px;color:#6d747f;margin-top:9px}
+  .subtag{font-size:10px;color:#cbbf9f;border:1px solid rgba(201,173,116,.35);border-radius:3px;
+    padding:1px 6px;margin-left:6px;vertical-align:2px}
+
+  .btnbar{display:flex;gap:12px;margin-top:auto;padding-top:22px}
+  .iconbtn{width:58px;height:50px;flex:0 0 auto;border:1px solid rgba(201,173,116,.42);
+    background:rgba(255,255,255,.04);border-radius:5px;color:var(--gold-2);cursor:pointer;font-size:17px}
+  .iconbtn:hover{border-color:var(--gold);background:rgba(201,173,116,.12)}
+  .mainbtn{flex:1;height:50px;border:1px solid rgba(201,173,116,.55);border-radius:5px;
+    background:linear-gradient(180deg,#26313f,#1a222e);color:#e9ebef;font-size:14px;letter-spacing:.05em;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+  .mainbtn:hover{border-color:var(--gold);background:linear-gradient(180deg,#2d3a4b,#1e2835)}
+  .mainbtn .mi{font-size:15px;color:var(--gold-2)}
+
+  /* 左右切换箭头 */
+  .edge{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:64px;
+    border:1px solid var(--line);background:rgba(0,0,0,.42);color:var(--sub);cursor:pointer;
+    border-radius:5px;font-size:20px;display:flex;align-items:center;justify-content:center;z-index:5}
+  .edge:hover{border-color:var(--gold);color:var(--gold-2)}
+  .edge.prev{left:8px} .edge.next{right:8px}
+  .edge:disabled{opacity:.2;cursor:default}
+
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#22262d;
+    color:var(--ink);border:1px solid var(--line-2);padding:11px 22px;border-radius:6px;font-size:13px;
+    z-index:99;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+
+  footer{text-align:center;padding:48px 0 10px;color:#5f6672;font-size:12px;letter-spacing:.03em}
+  footer .by{color:var(--gold);font-weight:700;letter-spacing:.08em}
+
+  @media(max-width:900px){
+    .modalbody{grid-template-columns:1fr}
+    .leftcol{border-right:none;border-bottom:1px solid var(--line)}
+    .gallery .mainimg{max-height:42vh}
+  }
+  @media(max-width:760px){
+    h1{font-size:28px}.topbtn{position:static;display:inline-block;margin-top:16px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:14px 12px}
+    .rightcol{padding:24px 20px}.leftcol{padding:24px 20px}
+    .edge{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">SHADOWVERSE · INFINITY DIY</div>
+    <h1>超凡世界 <em>DIY 卡牌图鉴</em></h1>
+    <p class="lead">检索、浏览超凡世界 DIY 的全部卡牌与成卡图。支持按卡名、效果文本搜索，按职业 / 费用 / 稀有度 / 类型 / 系列筛选。</p>
+    <div class="meta" id="metaBar"></div>
+    <button class="topbtn" id="gen1Btn">一代卡图鉴 · 即将开放</button>
+  </header>
+
+  <div class="panel">
+    <div class="searchrow">
+      <div class="searchbox"><input id="search" type="text" placeholder="搜索卡名、效果文本、画师…"></div>
+      <button class="btn" id="clearBtn">清除筛选</button>
+    </div>
+    <div class="filters" id="filters"></div>
+  </div>
+
+  <div class="resultbar">
+    <div>共找到 <b id="count">0</b> 张卡牌<span id="imgOnlyNote"></span></div>
+    <div class="rbright">
+      <label class="subtoggle"><input type="checkbox" id="showSub" autocomplete="off"><span>显示附属卡牌</span></label>
+      <select class="sort" id="sort">
+        <option value="default">默认排序</option>
+        <option value="cost">按费用升序</option>
+        <option value="name">按卡名排序</option>
+        <option value="rare">按稀有度排序</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none"><div>◇</div>没有找到匹配的卡牌，试试放宽筛选条件</div>
+
+  <footer><b class="by">「渐染悲凉」</b> 的 DIY 作品 · 数据来源于本地卡组与成卡图整理 · 仅供个人收藏查阅</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="close" id="closeBtn">×</button>
+    <button class="edge prev" id="prevBtn" onclick="step(-1)">‹</button>
+    <button class="edge next" id="nextBtn" onclick="step(1)">›</button>
+    <div class="modalbody">
+      <div class="leftcol gallery">
+        <div class="viewtoggle">
+          <button class="vt on" id="vtFace" onclick="setView('face')">竖版卡面</button>
+          <button class="vt" id="vtFull" onclick="setView('full')">原图说明</button>
+        </div>
+        <div class="cardstage">
+          <img class="mainimg face" id="mainImg" style="display:none">
+          <div id="phHost" style="display:none;width:100%"></div>
+          <div class="noimg" id="noImg">该卡暂无成卡图</div>
+        </div>
+        <div class="vbar" id="vbar"></div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="divider" id="infoDivider"></div>
+        <div class="infogrid" id="infoGrid"></div>
+      </div>
+      <div class="rightcol" id="detail"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data/cards.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curImg = 0, curView = 'face';
+const RARE_CLS = {'虹':'c-虹','金':'c-金','银':'c-银','铜':'c-铜'};
+const CLS_COLOR = {'精灵':'#6dbf82','皇家护卫':'#d9b263','皇家':'#d9b263','巫师':'#9b84d8','龙族':'#d97a4e',
+  '梦魇':'#8f6cd4','主教':'#dfcd8c','超越者':'#5fb6c9','中立':'#94a0ad'};
+
+// 无成卡图时，用卡牌数据渲染一张占位卡（不伪造插画）
+function phCard(c, big){
+  const col = CLS_COLOR[c.cls] || '#8b93a0';
+  const isUnit = c.type==='随从';
+  const name = esc(c.name);
+  const typeTxt = (c.type && c.type!=='未知') ? c.type : '卡牌';
+  return `<div class="phwrap${big?' ph-big':''}">
+    <div class="phcard" style="--cc:${col}" title="${name}（暂无成卡图）">
+      <span class="ph-cost">${esc(c.cost!=null&&c.cost!=='' ? c.cost : '–')}</span>
+      <div class="ph-name">${name}</div>
+      <div class="ph-mid"><span class="ph-type">${esc(typeTxt)}</span>
+        <span>${esc(c.rare&&c.rare!=='未知'?c.rare+'卡':'')}</span>
+        <span style="font-size:.9em;color:#6d7480">暂无成卡图</span></div>
+      ${isUnit?`<div class="ph-foot"><span>${esc(c.attack||'—')}</span><span>${esc(c.defence||'—')}</span></div>`:''}
+    </div></div>`;
+}
+
+function init(){
+  const boot = (d)=>{
+    DATA = d.cards; SUBS = d.subs || []; META = d.meta;
+    // 附属卡牌默认不显示：浏览器会记住刷新前的勾选状态，这里显式复位（只有 ?sub=1 的分享链接才打开）
+    const box = $('#showSub');
+    if(box) box.checked = new URLSearchParams(location.search).get('sub')==='1';
+    renderMeta(); buildFilters(); apply(); openFromUrl();
+  };
+  if(window.CARD_DATA){ boot(window.CARD_DATA); }
+  else {
+    fetch('data/cards.json').then(r=>r.json()).then(boot)
+      .catch(e=>{ $('#grid').innerHTML = '<div class="empty">数据加载失败：'+e+'</div>'; });
+  }
+
+  $('#search').addEventListener('input', ()=>apply());
+  $('#showSub').addEventListener('change', ()=>apply());
+  $('#clearBtn').addEventListener('click', ()=>{
+    $('#search').value=''; state={}; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+    apply();
+  });
+  $('#sort').addEventListener('change', ()=>apply());
+  $('#closeBtn').addEventListener('click', closeModal);
+  $('#overlay').addEventListener('click', e=>{ if(e.target===$('#overlay')) closeModal(); });
+  document.addEventListener('keydown', e=>{
+    if(!$('#overlay').classList.contains('show')) return;
+    if(e.key==='Escape') closeModal();
+    if(e.key==='ArrowLeft') step(-1);
+    if(e.key==='ArrowRight') step(1);
+  });
+  $('#gen1Btn').addEventListener('click', ()=>toast('一代卡图鉴正在整理中，敬请期待'));
+}
+
+function openFromUrl(){
+  const q = new URLSearchParams(location.search);
+  // ?sub=1 直接带上附属卡牌（分享链接时有用）
+  if(q.get('sub')==='1'){
+    const box=$('#showSub'); if(box){ box.checked=true; apply(); }
+  }
+  const cid = q.get('card');
+  if(!cid) return;
+  const idx = filtered.findIndex(c=>c.id===cid);
+  if(idx>=0) openModal(idx);
+  else {
+    const c = DATA.find(x=>x.id===cid) || SUBS.find(x=>x.id===cid);
+    if(!c) return;
+    openGhost(c);          // 附属卡牌：只单独打开这一张，不把总开关打开
+  }
+  const v = parseInt(q.get('v')||'0',10);          // ?v=2 直接定位到第 2 个版本（0 起）
+  if(v>0){ const n = (curCard.images||[]).length; if(v<n) pickVer(v); }
+}
+
+function renderMeta(){  const subN=(META.subCards||0)+(META.officialTokens||0);
+  // 独立卡牌 = 主卡表里没标「本卡牌为附属/衍生卡牌」的那些，也就是默认列表的张数
+  const soloN = DATA.filter(c=>!c.isSub).length;
+  $('#metaBar').innerHTML = `
+    <div title="独立的 DIY 卡牌：一张卡算一条，多版本只算一张；不含附属 / 衍生卡牌。主卡表共 ${META.total} 条，其中 ${META.subCards||0} 张标了「本卡牌为附属 / 衍生卡牌」"><b>${soloN}</b><span>独立卡牌</span></div>
+    <div title="自带卡图的附属 / 衍生卡牌 ${META.subCards||0} 张 + 按官网补全的 token ${META.officialTokens||0} 张；默认不显示，勾选「显示附属卡牌」后才进列表。另有纹章等引用卡随本体卡牌展示"><b>${subN}</b><span>附属卡牌</span></div>
+    <div><b>${META.imageCount}</b><span>成卡图片</span></div>
+    <div><b>${META.series.length}</b><span>系列 / 分类</span></div>`;
+  const lb = document.querySelector('.subtoggle span');
+  if(lb) lb.textContent = '显示附属卡牌（'+subN+'）';
+}
+
+function buildFilters(){
+  const groups = [
+    {key:'cls', label:'职业', vals:META.classes},
+    {key:'rare', label:'稀有度', vals:META.rares},
+    {key:'type', label:'类型', vals:META.types},
+    {key:'series', label:'系列', vals:META.series},
+  ];
+  const host = $('#filters');
+  groups.forEach(g=>{
+    const box = document.createElement('div'); box.className='fgroup';
+    box.innerHTML = '<span>'+g.label+'</span>';
+    g.vals.forEach(v=>{
+      const b=document.createElement('button');
+      b.className='chip';
+      b.textContent=v; b.dataset.key=g.key; b.dataset.val=v;
+      b.onclick=()=>{
+        if(state[g.key]===v){ state[g.key]=null; b.classList.remove('on'); }
+        else { state[g.key]=v; box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }
+        apply();
+      };
+      box.appendChild(b);
+    });
+    host.appendChild(box);
+  });
+}
+
+function apply(){
+  const q = $('#search').value.trim().toLowerCase();
+  // 附属卡牌（作者在页脚标「本卡牌为附属卡牌 / 衍生卡牌」的那些）默认不进列表；
+  // 但既然搜到名字了就说明想看，搜索时一并放出来。
+  const showSub = !!($('#showSub') && $('#showSub').checked) || !!q;
+  // 可选的池子：卡片本体 + 有数据的附属卡（官网能查到的衍生物，没成卡图但有费用/攻防/能力）
+  const pool = DATA.concat(SUBS.filter(s=>s.hasData));
+  let list = (showSub ? pool : pool.filter(c=>!c.isSub)).filter(c=>{
+    for(const k of ['cls','rare','type','series']){
+      if(state[k] && c[k]!==state[k]) return false;
+    }
+    if(q && !(c.search||'').toLowerCase().includes(q) && !(c.name||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const sort = $('#sort').value;
+  const rareOrder = {'虹':0,'金':1,'银':2,'铜':3,'未知':9};
+  const clsOrder = {'精灵':0,'皇家护卫':1,'巫师':2,'龙族':3,'梦魇':4,'主教':5,'超越者':6,'中立':7,'未知':8};
+  if(sort==='cost') list.sort((a,b)=>(a.cost??99)-(b.cost??99) || (clsOrder[a.cls]??9)-(clsOrder[b.cls]??9));
+  else if(sort==='name') list.sort((a,b)=>a.name.localeCompare(b.name,'zh'));
+  else if(sort==='rare') list.sort((a,b)=>(rareOrder[a.rare]??9)-(rareOrder[b.rare]??9));
+  else list.sort((a,b)=>(!a.hasData)-(!b.hasData) || (clsOrder[a.cls]??9)-(clsOrder[b.cls]??9)
+        || (a.cost??99)-(b.cost??99) || a.name.localeCompare(b.name,'zh'));
+  filtered = list;
+  // 搜索时名字直接对上的排前面，免得被「效果文本里提到它」的卡压在下面
+  if(q){
+    const rank = c=>{ const n=(c.name||'').toLowerCase();
+      return n===q?0:(n.startsWith(q)?1:(n.includes(q)?2:3)); };
+    list.sort((a,b)=>rank(a)-rank(b));
+  }
+  const nSub = list.filter(c=>c.isSub).length;
+  const nSubAll = (META.subCards||0) + (META.officialTokens||0);
+  $('#count').textContent = list.length;
+  $('#imgOnlyNote').textContent = nSub ? '（其中 '+nSub+' 张为附属卡牌）'
+    : (nSubAll ? '（另有 '+nSubAll+' 张附属卡牌，勾选右上可显示）' : '');
+  $('#empty').style.display = list.length ? 'none':'block';
+  renderGrid();
+}
+
+function renderGrid(){
+  const g=$('#grid');
+  g.innerHTML = filtered.map((c,i)=>{
+    const im = c.images && c.images[0];
+    const thumb = im
+      ? `<img src="${im.face||im.thumb}" alt="${esc(c.name)}" loading="lazy">`
+      : phCard(c);
+    const cnt = c.images && c.images.length>1 ? `<span class="imgcount">${c.images.length}版</span>`:'';
+    const only = c.isSub ? `<span class="imgcount sub">${esc(c.subLabel||'附属卡牌')}</span>`
+               : (im && !c.hasData) ? `<span class="imgcount only">仅图</span>`:'';
+    return `<div class="card" onclick="openModal(${i})" title="${esc(c.name)}">
+      <div class="thumb">${thumb}${cnt}${only}</div></div>`;
+  }).join('');
+}
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+// 效果文本切段：只认印卡机自己画的分隔线（res://img/effect/detail_spit.png）。
+// 作者要分段的时候会自己画线（比如把【突进】、【入场曲】跟上面的效果隔开），没画的地方就是
+// 同一个框里的另一行而已——入场曲/谢幕曲/攻击时/进化时/超进化时 在卡面上都是另起一行，
+// 但「另起一行」不等于分段，所以这里只保留换行，不额外补分隔线。
+// 突进/疾驰这类词条同理：单独一行时自己成行，夹在别的效果句子里（「…获得【突进】【毁灭】。」）就并回那句。
+const MK_O='\uE000', MK_C='\uE001', MK_BO='\uE002', MK_BC='\uE003';
+const MK_SPLIT='\uE100';
+function splitEff(raw){
+  let txt = String(raw||'')
+    .replace(/<span[^>]*>/gi, MK_O).replace(/<\/span>/gi, MK_C)
+    .replace(/<strong[^>]*>/gi, MK_BO).replace(/<\/strong>/gi, MK_BC)
+    .replace(/<br\s*\/?>|\[br\]/gi, '\n');
+  txt = txt.replace(/[\s\uE001\uE003]+$/,'').trim();       // 去掉源数据末尾多余的闭合标签
+  if(!txt) return [];
+  txt = txt.replace(/\n[ \t\u3000]*\n+/g, '\n');          // 空行 = 留白，压成一个换行
+
+  return txt.split(MK_SPLIT).map(seg=>{
+    const lines = seg.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    if(!lines.length) return null;
+    return mergeWraps(lines).map(l=>restoreMarks(l.replace(/_(\d+|[Xx]|\*)/g, ' $1')));
+  }).filter(Boolean);
+}
+
+// 印卡机的换行有一部分只是排版折行（比如括号里的关键字列表被折成两行），
+// 上一行没有收句、又不是单独一行的【关键词】时，把它接回去。
+const LINE_END = /[。！？；：」』）!?;:)\]】]$/;
+const KW_ONLY  = /^【[^】]{1,12}】$/;
+function mergeWraps(lines){
+  const out = [];
+  for(const ln of lines){
+    const prev = out[out.length-1];
+    if(prev && !LINE_END.test(prev) && !KW_ONLY.test(prev) && !KW_ONLY.test(ln)){
+      out[out.length-1] = prev + ln;
+    } else out.push(ln);
+  }
+  return out;
+}
+
+function restoreMarks(s){
+  return s.replace(/\uE000/g, '<span style="color:#ffdf1f">').replace(/\uE001/g, '</span>')
+          .replace(/\uE002/g, '<strong>').replace(/\uE003/g, '</strong>');
+}
+
+function infoRow(label, value, cls){
+  if(value===undefined || value===null || value==='' ) return '';
+  return `<div class="it"><span class="lb">${label}</span><span class="vl ${cls||''}">${esc(value)}</span></div>`;
+}
+
+// 详情页底部的「附属卡牌」：只列本卡召唤 / 生成的衍生物。
+// 纹章 / 信仰 / 激奏 / 结晶不算附属卡牌（它们的正文已经在上面的纹章面板里），这里完全不出现。
+function subBlock(c){
+  if(c.isSub){
+    if(!(c.fromNames||[]).length) return '';
+    const names=(c.fromNames||[]).map((n,i)=>
+      `<span class="refchip" onclick="openById('${(c.from||[])[i]||''}')">${esc(n)}</span>`).join('');
+    return `<div class="subrefs"><div class="sublabel">${esc((c.subLabel||'附属卡牌') + (c.type&&c.type!=='附属' ? ' · '+c.type : ''))}</div>
+      <div class="refchips">${names}</div>
+      <div class="refhint">它出现在下列卡牌的效果里；点卡名可以跳过去看完整效果。</div></div>`;
+  }
+  const isAura = r => r.k==='crest' || r.k==='faith' || /^(纹章|信仰|激奏|结晶)\s*[：:]/.test(r.n||'');
+  const refs = (c.refs || []).filter(r => !isAura(r));
+  if(!refs.length) return '';
+  const chips = refs.map(r=> r.id
+      ? `<span class="refchip" onclick="openById('${r.id}')">${esc(r.n)}</span>`
+      : `<span class="refchip nolink" title="这张卡生成它，但作者没有为它单独做过卡">${esc(r.n)}</span>`).join('');
+  return `<div class="subrefs"><div class="sublabel">附属卡牌</div>
+    <div class="refchips">${chips}</div>
+    <div class="refhint">这张卡召唤 / 生成的衍生物，点卡名可以看详情。</div></div>`;
+}
+
+// 点卡名跳到另一张卡：当前列表里有就正常打开；没有（比如附属卡牌被开关挡着）
+// 就单独打开这一张，不改列表、也不打开「显示附属卡牌」的总开关。
+function openById(id){
+  if(!id) return;
+  const i = filtered.findIndex(c=>c.id===id);
+  if(i>=0) return openModal(i);
+  const c = DATA.find(x=>x.id===id) || SUBS.find(x=>x.id===id);
+  if(c) return openGhost(c);            // 只占弹层，不占列表位置
+}
+
+function openModal(i){
+  const c = filtered[i]; if(!c) return;
+  curIndex=i; openCard(c);
+}
+// 没有独立卡图的条目：不占列表位置，curIndex 置 -1（前后翻页按钮自动禁用）
+function openGhost(g){ curIndex=-1; openCard(g); }
+
+function openCard(c){
+  curCard=c; curImg=0;
+  const hasImg = !!(c.images && c.images.length);
+  const ghost = !!c.ghost;                          // 只有名字、没有卡图和数值
+  // 有图无数据的卡：默认展示「原图说明」，效果文字在说明图里才看得到
+  curView = (hasImg && !c.hasData) ? 'full' : 'face';
+  $('.viewtoggle').style.display = hasImg ? 'flex' : 'none';
+  setView(curView);
+
+  // 左侧信息栏（仿官网两列：类型/稀有度/职业/费用/攻防/画师/日期/分类）
+  const info=[];
+  if(c.isSub) info.push(infoRow('归属', c.subLabel || '附属卡牌'));
+  info.push(infoRow('类型', c.type && c.type!=='未知' ? c.type : '-'));
+  if(c.rare && c.rare!=='未知') info.push(infoRow('稀有度', c.rare+'卡', RARE_CLS[c.rare]));
+  if(c.cls && c.cls!=='未知' && c.cls!=='附属') info.push(infoRow('职业', c.cls));
+  if(c.cost!==null && c.cost!==undefined && c.cost!=='') info.push(infoRow('费用', c.cost));
+  if(c.attack||c.defence) info.push(infoRow('攻击 / 体力', `${c.attack||'—'} / ${c.defence||'—'}`));
+  if(c.trait) info.push(infoRow('类型词条', c.trait));
+  if(c.illus) info.push(infoRow('画师', c.illus));
+  if(c.date) info.push(infoRow('日期', c.date));
+  if(c.source!=='official') info.push(infoRow('DIY', '渐染悲凉'));
+  if(c.series && c.series!=='json') info.push(infoRow('分类', c.series));
+  if(c.isSub && (c.fromNames||[]).length) info.push(infoRow('出现于', (c.fromNames||[]).length+' 张卡牌'));
+  $('#infoGrid').innerHTML = info.join('');
+
+  // 右侧：标题 + 效果正文（每条能力独立成段，段间加分隔线）+ 纹章子面板 + 附属卡牌 + 按钮栏
+  const d=$('#detail');
+  const badge = c.isSub ? `<span class="subtag">${esc(c.subLabel||'附属卡牌')}</span>` : '';
+  const sub2 = c.isSub
+    ? esc(c.subLabel||'附属卡牌') + (c.type && c.type!=='附属' ? ' · '+esc(c.type) : '')
+      + (c.cls && c.cls!=='未知' && c.cls!=='附属' ? ' · '+esc(c.cls) : '')
+    : esc(c.cls&&c.cls!=='未知'?c.cls:'') + (c.type&&c.type!=='未知'?' · '+esc(c.type):'')
+      + (c.series&&c.series!=='json'?' · '+esc(c.series):'');
+  d.innerHTML = `
+    <h2 class="d-title">${esc(c.name)}${badge}</h2>
+    <div class="d-sub">${sub2}</div>
+
+    <div class="effpanel" id="effPanel"></div>
+    <div id="subHost"></div>
+    ${ghost
+      ? '<div class="notice">这张附属卡牌没有独立的卡图和费用数值，效果以上面引用它的卡牌为准。</div>'
+      : (c.hasData?'':'<div class="notice">这张卡暂无结构化文字数据，效果文字已完整呈现在左侧「原图说明」中。</div>')}
+    ${c.source==='official'
+      ? '<div class="notice">本站未收录这张附属卡牌的成卡图；费用、攻击力与能力按《影之诗：超凡世界》官方网站的卡牌页整理。</div>'
+      : (hasImg||ghost?'':'<div class="notice">这张卡暂无成卡图，左侧为按卡牌数据生成的占位卡面，效果文字以上方为准。</div>')}
+    ${subBlock(c)}
+    <div class="btnbar">
+      <button class="iconbtn" title="复制卡名" onclick="copyName()">❐</button>
+      <button class="mainbtn" onclick="viewSeries()"><span class="mi">⌕</span>查看同系列卡牌</button>
+    </div>`;
+  renderText();
+
+  // 右侧标题上方的稀有度小标（可选：不再重复）
+
+  const th=$('#thumbs');
+  if(hasImg){
+    $('#phHost').style.display='none'; $('#phHost').innerHTML='';
+    renderGallery();
+  } else {
+    th.innerHTML=''; th.style.display='none'; $('#mainImg').style.display='none';
+    const vb=$('#vbar'); vb.className='vbar'; vb.innerHTML='';
+    $('#noImg').style.display='none';
+    const ph=$('#phHost'); ph.innerHTML=phCard(c,true); ph.style.display='block';
+  }
+  $('#infoDivider').style.display='block';
+  updateEdges();
+  $('#overlay').classList.add('show');
+  document.body.style.overflow='hidden';  $('.modal').scrollTop=0;
+}
+
+// 当前版本如果有自己的文本（旧卡图印的是旧稿），就用那一份；否则用最新的启用文本
+function textSrc(c){
+  const im = (c.images||[])[curImg];
+  return (im && im.eff) ? im.eff : c;
+}
+
+// 印卡机只有一个「纹章」文本槽，里面可能装的是纹章 / 信仰 / 激奏 / 结晶，按正文关键词判断类型
+function subKind(txt){
+  const t = String(txt||'').replace(/<[^>]+>/g,'');
+  if(t.includes('信仰')) return {title:'信仰', icon:'☀', cls:'faith'};
+  if(t.includes('激奏')) return {title:'激奏', icon:'↯', cls:'accel'};
+  if(t.includes('结晶')) return {title:'结晶', icon:'❖', cls:'crystal'};
+  return {title:'纹章', icon:'◈', cls:'crest'};
+}
+
+// 渲染右侧效果正文与附属面板（纹章/激奏/结晶/信仰）。切换版本时重跑一次。
+function plainAll(src){
+  return ['effect','effect2','effect3','evolve','super','crest']
+    .filter(k=>src && src[k])
+    .map(k=>splitEff(src[k]).map(b=>b.join('')).join(''))
+    .join('').replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+}
+// 旧版卡图的效果：把跟当前启用文本对不上的句子标出来，不然只改一两句时看着像没切换
+function markDiff(line, base){
+  return line.split(/(?<=[。！？；])/).map(s=>{
+    const n = s.replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+    if(!n) return s;
+    return base.includes(n) ? s : '<mark class="vmark">'+s+'</mark>';
+  }).join('');
+}
+
+function renderText(){
+  const c = curCard; if(!c) return;
+  const src = textSrc(c);
+  const own = src !== c;
+  const baseNorm = own ? plainAll(c) : '';
+
+  // 四个文本字段常互相重复（同一段效果被分别写进进化/超进化框），按正文去重
+  const blocks = [], seen = [];
+  [src.effect, src.effect2, src.effect3, src.evolve, src.super].filter(Boolean).forEach(t=>{
+    splitEff(t).forEach(b=>{
+      const key = b.join('').replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+      if(seen.includes(key)) return;                       // 整段重复
+      if(key.length>=12 && seen.some(k=>k.includes(key))) return;  // 被已有段落包含（同一段效果的另一种写法）
+      seen.push(key); blocks.push(b);
+    });
+  });
+  const empty = c.ghost ? '这张附属卡牌没有独立的效果文本，效果写在引用它的卡牌里。'
+    : own ? '该版本卡图没有效果文字。' : '该卡暂无文字效果（仅有成卡图）。';
+  let html = blocks.length
+    ? blocks.map((b,i)=>(i?'<div class="effsep"></div>':'') +
+        `<p>${b.map(ln=>own?markDiff(ln,baseNorm):ln).join('<br>')}</p>`).join('')
+    : `<p style="color:#727984">${empty}</p>`;
+  const subHtml = src.crest ? subPanel(subKind(src.crest), src.crest, baseNorm, own) : '';
+  // 差异可能只出现在纹章/信仰面板里（比如新版多了【入场曲】），提示要跟着一起判断
+  if(html.includes('class="vmark"') || subHtml.includes('class="vmark'))
+    html += '<div class="diffnote">金色为与当前启用文本（最新版）不同的地方</div>';
+  $('#effPanel').innerHTML = html;
+  $('#subHost').innerHTML = subHtml;
+
+  // 切版本后文本区淡入一次，避免「换了但看不出变化」
+  const ep = $('#effPanel');
+  ep.classList.remove('swap'); void ep.offsetWidth; ep.classList.add('swap');
+}
+
+function subPanel(kind, txt, base, own){
+  const blocks = splitEff(txt);
+  const inner = blocks.length
+    ? blocks.map((b,i)=>(i?'<div class="effsep"></div>':'') +
+        `<p>${b.map(ln=>own?markDiff(ln,base):ln).join('<br>')}</p>`).join('')
+    : txt;
+  return `<div class="subpanel ${kind.cls}"><div class="subhead"><span class="ic">${kind.icon}</span>${kind.title}</div>
+    <div class="subbody">${inner}</div></div>`;
+}
+
+function updateEdges(){
+  $('#prevBtn').disabled = curIndex<=0;
+  $('#nextBtn').disabled = curIndex<0 || curIndex>=filtered.length-1;
+}
+
+// 版本标签：优先取文件名里的版本号（ver2 / v1.5 / 卡图2），否则最新一张标「最新」、其余标「旧版」
+function verCap(im, n){
+  const lb = im.label || '';
+  const m = lb.match(/[vV]er\s*[\d.]+|[vV]\d+(?:\.\d+)?|[·・]\s*[\d.]+/);
+  if(m) return m[0].replace(/^[vV]/, 'v');
+  return n===0 ? '最新' : '旧版';
+}
+
+// 卡图区渲染：单张显示当前版本，多版本靠下方缩略图切换（不再并排）
+function renderGallery(){
+  const c = curCard; if(!c) return;
+  const imgs = c.images || [];
+  const main = $('#mainImg'), th = $('#thumbs'), vb = $('#vbar');
+  if(!imgs.length){
+    main.style.display='none'; th.innerHTML=''; th.style.display='none';
+    vb.className='vbar'; vb.innerHTML=''; return;
+  }
+  curImg = Math.max(0, Math.min(curImg, imgs.length-1));
+  const im = imgs[curImg];
+
+  if(curView==='face'){
+    main.src = im.face || im.img;
+    main.className = 'mainimg face';
+  } else {
+    main.src = im.img;
+    main.className = 'mainimg full';
+  }
+  main.style.display='block';
+  $('#noImg').style.display='none';
+
+  // 当前版本标签
+  if(imgs.length>1){
+    const hasOld = imgs.some((x,i)=>i!==curImg && x.eff);
+    const tag = im.eff ? '<span class="vtag">本版效果</span>'
+              : (hasOld ? '<span class="vtag cur">当前启用文本</span>' : '');
+    vb.className='vbar show';
+    vb.innerHTML = `<span>共 ${imgs.length} 个版本</span><b>${esc(verCap(im,curImg))}</b>` + tag +
+      '<span class="hint">点下方缩略图切换</span>';
+    th.style.display='flex';
+    th.innerHTML = imgs.map((x,n)=>{
+      const src = curView==='face' ? (x.face||x.thumb||x.img) : (x.thumb||x.img);
+      return `<img src="${src}" class="${n===curImg?'on':''}" onclick="pickVer(${n})"
+        title="${esc(verCap(x,n))}${x.label?' · '+esc(x.label):''}">`;
+    }).join('');
+  } else {
+    vb.className='vbar'; vb.innerHTML='';
+    th.innerHTML=''; th.style.display='none';
+  }
+}
+
+function pickVer(n){ curImg=n; renderGallery(); renderText(); }
+function setView(v){
+  curView=v;
+  $('#vtFace').classList.toggle('on',v==='face');
+  $('#vtFull').classList.toggle('on',v==='full');
+  renderGallery();
+}
+function step(dir){ const n=curIndex+dir; if(n>=0&&n<filtered.length) openModal(n); }
+function closeModal(){ $('#overlay').classList.remove('show'); document.body.style.overflow=''; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+function copyName(){
+  const c=curCard; if(!c) return;
+  const done=()=>toast('已复制卡名：'+c.name);
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(c.name).then(done).catch(done); }
+  else done();
+}
+function viewSeries(){
+  const c=curCard; if(!c) return;
+  if(!c.series || c.series==='json'){ toast('这张卡没有额外系列分类'); return; }
+  state.series=c.series;
+  document.querySelectorAll('.chip').forEach(x=>{
+    x.classList.toggle('on', x.dataset.key==='series' && x.dataset.val===c.series);
+  });
+  closeModal(); apply();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+init();
+</script>
+</body>
+</html>

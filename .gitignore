@@ -1,0 +1,7 @@
+# 构建过程留下的备份，不进仓库
+data/*.bak*
+*.bak2
+*.bak3
+*.bak4
+.DS_Store
+Thumbs.db
