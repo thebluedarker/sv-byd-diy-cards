@@ -232,11 +232,9 @@
     font:inherit;font-size:11px;letter-spacing:.04em;padding:4px 9px;cursor:pointer;transition:.16s}
   .cmpbtn:hover{color:var(--gold-2);border-color:rgba(201,173,116,.55)}
   .cmpbtn.on{color:#ffe9bd;background:rgba(201,173,116,.16);border-color:rgba(201,173,116,.55)}
-  .diffmiss{margin-top:12px;padding-top:11px;border-top:1px dashed rgba(201,173,116,.22);
-    font-size:12.5px;line-height:1.9;color:#7f8794}
-  .diffmiss .dmt{display:block;font-size:11px;letter-spacing:.08em;color:#8b7a58;margin-bottom:4px}
-  .diffmiss del{color:#8a8494;text-decoration-color:rgba(200,120,120,.7);
-    text-decoration-thickness:1px;margin-right:2px}
+  /* 被删掉的原文：直接排在句子里划线，不另起一段 */
+  #effPanel del, .subpanel del{color:#8a8494;text-decoration:line-through;
+    text-decoration-color:rgba(205,120,120,.75);text-decoration-thickness:1px;margin:0 1px}
 
   /* 效果条目之间的分隔线：两端渐隐的金线 */
   .effsep{height:1px;margin:19px 0;
@@ -852,7 +850,7 @@ function verBar(c){
       onclick="setVer(${n})">${esc(verName(c,n))}</button>`);
   }
   const hint = !diffOn ? `共 ${total} 个版本`
-    : (curVer ? '金色 = 新增或改写的句子' : '当前版为对比基准');
+    : (curVer ? '金色 = 新增或改写，删除线 = 原文' : '当前版为对比基准');
   return `<div class="altbar"><span class="albl">版本</span>
     <div class="altseg">${segs.join('')}</div>
     <button class="cmpbtn ${diffOn?'on':''}" onclick="toggleDiff()"
@@ -861,24 +859,65 @@ function verBar(c){
 }
 function toggleDiff(){ diffOn=!diffOn; renderText(); }
 
-// 按句切分：对比「删掉/缺少」的内容要用它——被删的句子在当前版里根本不存在
-function docSentences(src){
-  const out=[];
-  ['effect','effect2','effect3','evolve','super'].forEach(k=>{
-    if(!src || !src[k]) return;
-    String(src[k]).split(/(?<=[。！？；])/).forEach(s=>{
-      const n=s.replace(/<[^>]+>/g,'').replace(/\s+/g,'');
-      if(n.length>=6 && !out.includes(n)) out.push(n);
+// 正文分块（JSON 一段文本 = 一块）。四个文本槽常互相重复，按正文去重。
+function blocksOf(src){
+  const blocks=[], seen=[];
+  if(!src) return blocks;
+  [src.effect, src.effect2, src.effect3, src.evolve, src.super].filter(Boolean).forEach(t=>{
+    splitEff(t).forEach(b=>{
+      const key = b.join('').replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+      if(!key) return;
+      if(seen.includes(key)) return;                        // 整段重复
+      if(key.length>=12 && seen.some(k=>k.includes(key))) return;   // 被已有段落包含
+      seen.push(key); blocks.push(b);
     });
   });
-  return out;
+  return blocks;
 }
-function missingBlock(baseSrc, curSrc){
-  const cur = new Set(docSentences(curSrc));
-  const gone = docSentences(baseSrc).filter(s=>!cur.has(s));
-  if(!gone.length) return '';
-  return `<div class="diffmiss"><span class="dmt">当前版有、本版没有</span>` +
-    gone.map(s=>`<del>${esc(s)}</del>`).join('') + `</div>`;
+
+// —— 对比：被删掉的句子不另起一段，直接按原句序插回去画删除线 ——
+function normTxt(s){ return String(s).replace(/<[^>]+>/g,'').replace(/\s+/g,''); }
+function sentSplit(ln){ return String(ln).split(/(?<=[。！？；])/).filter(s=>normTxt(s)); }
+function flatSents(block){ const out=[]; (block||[]).forEach(ln=>sentSplit(ln).forEach(s=>out.push(s))); return out; }
+// 第 i 块对应的基准句：多出来的基准块并到本版最后一块，免得丢内容
+function baseSentsFor(baseBlocks, i){
+  if(!baseBlocks || !baseBlocks.length) return [];
+  if(i < baseBlocks.length-1) return flatSents(baseBlocks[i]);
+  if(i === baseBlocks.length-1) return baseBlocks.slice(i).reduce((a,b)=>a.concat(flatSents(b)),[]);
+  return [];
+}
+// 句子级 LCS 对齐：基准里有、本版没有的句子，插到它原本那句旁边并用 <del> 标出
+function injectDel(lines, baseSents){
+  if(!baseSents || !baseSents.length || !lines.length) return lines;
+  const cur=[];
+  lines.forEach(ln=>sentSplit(ln).forEach(s=>cur.push(s)));
+  const A = baseSents.map(normTxt), B = cur.map(normTxt);
+  const n = A.length, m = B.length;
+  const dp = [];
+  for(let i=0;i<=n;i++) dp.push(new Int32Array(m+1));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--)
+    dp[i][j] = A[i]===B[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const at = new Map(), tail = [];
+  let i=0, j=0;
+  while(i<n && j<m){
+    if(A[i]===B[j]){ i++; j++; continue; }
+    if(dp[i+1][j] >= dp[i][j+1]){          // 这句本版没有 → 删除线，插在第 j 句之前
+      if(!at.has(j)) at.set(j,[]);
+      at.get(j).push(baseSents[i]); i++;
+    } else j++;
+  }
+  while(i<n){ tail.push(baseSents[i]); i++; }   // 剩下的接在段落末尾
+  if(!at.size && !tail.length) return lines;
+  let k=0;
+  return lines.map((ln,li)=>{
+    const parts=[];
+    sentSplit(ln).forEach(s=>{
+      if(at.has(k)) at.get(k).forEach(x=>parts.push('<del>'+x+'</del>'));
+      parts.push(s); k++;
+    });
+    if(li===lines.length-1) tail.forEach(x=>parts.push('<del>'+x+'</del>'));
+    return parts.join('');
+  });
 }
 
 function renderText(){
@@ -889,21 +928,16 @@ function renderText(){
   const baseNorm = (diffOn && curVer>0) ? plainAll(verText(c,0)) : '';
   const markOn = !!baseNorm;
 
-  // 四个文本字段常互相重复（同一段效果被分别写进进化/超进化框），按正文去重
-  const blocks = [], seen = [];
-  [src.effect, src.effect2, src.effect3, src.evolve, src.super].filter(Boolean).forEach(t=>{
-    splitEff(t).forEach(b=>{
-      const key = b.join('').replace(/<[^>]+>/g,'').replace(/\s+/g,'');
-      if(seen.includes(key)) return;                       // 整段重复
-      if(key.length>=12 && seen.some(k=>k.includes(key))) return;  // 被已有段落包含（同一段效果的另一种写法）
-      seen.push(key); blocks.push(b);
-    });
-  });
+  const blocks = blocksOf(src);
+  const baseBlocks = markOn ? blocksOf(verText(c,0)) : [];
   const empty = c.ghost ? '这张附属卡牌没有独立的效果文本，效果写在引用它的卡牌里。'
     : own ? '该版本卡图没有效果文字。' : '该卡暂无文字效果（仅有成卡图）。';
   let html = blocks.length
-    ? blocks.map((b,i)=>(i?'<div class="effsep"></div>':'') +
-        `<p>${b.map(ln=>markOn?markDiff(ln,baseNorm):ln).join('<br>')}</p>`).join('')
+    ? blocks.map((b,i)=>{
+        let lines = b.map(ln=>markOn?markDiff(ln,baseNorm):ln);
+        if(markOn) lines = injectDel(lines, baseSentsFor(baseBlocks, i));   // 被删的原句画删除线，不另起一段
+        return (i?'<div class="effsep"></div>':'') + `<p>${lines.join('<br>')}</p>`;
+      }).join('')
     : `<p style="color:#727984">${empty}</p>`;
   // 共用信仰的体系（咒死体系 / 日月信仰）：面板标题带上信仰本名，写成「信仰：汝命当绝」，
   // 否则只写「信仰」看不出是哪一个。
@@ -912,11 +946,8 @@ function renderText(){
   const baseCrest = (diffOn && curVer>0) ? (verText(c,0).crest || '') : '';
   const subHtml = sk ? subPanel(sk, src.crest, baseNorm, markOn, baseCrest) : '';
   // 提示只放在真正有高亮的那一块：差异在正文里就放正文下方，在纹章面板里就放纹章面板里
-  if(html.includes('class="vmark"'))
-    html += '<div class="diffnote">金色为与当前版文本不同的地方</div>';
-  if(diffOn && curVer>0){
-    html += missingBlock(verText(c,0), src);
-  }
+  if(html.includes('class="vmark"') || html.includes('<del>'))
+    html += '<div class="diffnote">金色＝新增或改写，删除线＝当前版原文</div>';
   $('#effPanel').innerHTML = html;
   $('#subHost').innerHTML = subHtml;
   // 多版本：卡图旧版 / 存档其他版本都从这条切
@@ -938,15 +969,18 @@ function subPanel(kind, txt, base, own, baseCrest){
     ? `<span class="ic num" title="${esc(kind.title)} ${esc(cost)}">${esc(cost)}</span>`
     : `<span class="ic">${kind.icon}</span>`;
   const blocks = splitEff(txt);
+  const baseBlocks = baseCrest ? splitEff(baseCrest) : [];
   const inner = blocks.length
-    ? blocks.map((b,i)=>(i?'<div class="effsep"></div>':'') +
-        `<p>${b.map(ln=>own?markDiff(ln,base):ln).join('<br>')}</p>`).join('')
+    ? blocks.map((b,i)=>{
+        let lines = b.map(ln=>own?markDiff(ln,base):ln);
+        if(own) lines = injectDel(lines, baseSentsFor(baseBlocks, i));
+        return (i?'<div class="effsep"></div>':'') + `<p>${lines.join('<br>')}</p>`;
+      }).join('')
     : txt;
-  const note = inner.includes('class="vmark"')
-    ? '<div class="diffnote">金色为与当前版文本不同的地方</div>' : '';
-  const miss = baseCrest ? missingBlock({crest: baseCrest}, {crest: txt}) : '';
+  const note = (inner.includes('class="vmark"') || inner.includes('<del>'))
+    ? '<div class="diffnote">金色＝新增或改写，删除线＝当前版原文</div>' : '';
   return `<div class="subpanel ${kind.cls}"><div class="subhead">${icon}${esc(kind.title)}</div>
-    <div class="subbody">${inner}${note}${miss}</div></div>`;
+    <div class="subbody">${inner}${note}</div></div>`;
 }
 
 function updateEdges(){
