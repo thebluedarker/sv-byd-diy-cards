@@ -761,7 +761,9 @@ function openCard(c){
       ? '<div class="notice">这张附属卡牌没有独立的卡图和费用数值，效果以上面引用它的卡牌为准。</div>'
       : (c.hasData?'':'<div class="notice">这张卡暂无结构化文字数据，效果文字已完整呈现在左侧「原图说明」中。</div>')}
     ${c.source==='official'
-      ? '<div class="notice">本站未收录这张附属卡牌的成卡图；费用、攻击力与能力按《影之诗：超凡世界》官方网站的卡牌页整理。</div>'
+      ? `<div class="notice">${hasImg
+          ? '卡面与数值均取自《影之诗：超凡世界》官方网站的卡牌页。'
+          : '本站未收录这张附属卡牌的成卡图；费用、攻击力与能力按《影之诗：超凡世界》官方网站的卡牌页整理。'}</div>`
       : (hasImg||ghost?'':'<div class="notice">这张卡暂无成卡图，左侧为按卡牌数据生成的占位卡面，效果文字以上方为准。</div>')}
     <div id="refHost">${subBlock(c)}</div>
     <div class="btnbar">
