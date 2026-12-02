@@ -218,7 +218,7 @@
   .vmark{background:rgba(201,173,116,.26);color:#ffe9bd;border-radius:2px;padding:0 1px;
     box-shadow:inset 0 -1px 0 rgba(214,186,126,.75)}
   .diffnote{margin-top:10px;font-size:11px;color:#8b7a58;letter-spacing:.04em}
-  /* 新版覆盖旧稿：效果文本切换条（默认新版，可切到存档的上一版） */
+  /* 复数版本：默认展示「当前版」（作者挑的那一版），其余版本叫其他版本1/2… */
   .altbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
   .altbar .albl{font-size:11px;color:#7d8492;letter-spacing:.1em}
   .altseg{display:inline-flex;border:1px solid rgba(201,173,116,.34);border-radius:4px;overflow:hidden}
@@ -375,7 +375,7 @@
 <script src="data/cards.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curImg = 0, curView = 'face', altOn = false;
+let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curImg = 0, curView = 'face', curVer = 0;
 const RARE_CLS = {'虹':'c-虹','金':'c-金','银':'c-银','铜':'c-铜'};
 const CLS_COLOR = {'精灵':'#6dbf82','皇家护卫':'#d9b263','皇家':'#d9b263','巫师':'#9b84d8','龙族':'#d97a4e',
   '梦魇':'#8f6cd4','主教':'#dfcd8c','超越者':'#5fb6c9','中立':'#94a0ad'};
@@ -721,7 +721,7 @@ function renderInfo(c){
 }
 
 function openCard(c){
-  curCard=c; curImg=0; altOn=false;
+  curCard=c; curImg=0; curVer=0;
   const hasImg = !!(c.images && c.images.length);
   const ghost = !!c.ghost;                          // 只有名字、没有卡图和数值
   // 有图无数据的卡：默认展示「原图说明」，效果文字在说明图里才看得到
@@ -782,7 +782,8 @@ function openCard(c){
 // 当前版本如果有自己的文本（旧卡图印的是旧稿），就用那一份；否则用最新的启用文本。
 // alt 是「新稿覆盖旧稿」的存档文本：默认仍看新版，点了「上一版」才切过去。
 function textSrc(c){
-  if(altOn && c.alt) return c.alt.text;
+  const o = (curVer>0 && c.others) ? c.others[curVer-1] : null;
+  if(o) return o.text;
   const im = (c.images||[])[curImg];
   return (im && im.eff) ? im.eff : c;
 }
@@ -812,24 +813,24 @@ function markDiff(line, base){
   }).join('');
 }
 
-// 新版覆盖旧稿的卡：卡图只有当前这一张，效果文本给两版切换，默认新版
-function altBar(alt){
-  return `<div class="altbar"><span class="albl">效果文本</span>
-    <div class="altseg">
-      <button class="${altOn?'':'on'}" onclick="setAlt(false)">当前版</button>
-      <button class="${altOn?'on':''}" title="${esc(alt.label||'上一版')}" onclick="setAlt(true)">上一版</button>
-    </div>
-    <span class="alhint">${altOn?'存档旧稿 · 同时是对比基准':'金色 = 与上一版不同的地方'}</span></div>`;
+// 复数版本但作者觉得旧版更好：当前版=旧稿（也是对比基准），实时库那版收成「其他版本1」
+function altBar(list){
+  const btn = (n,t) => `<button class="${curVer===n?'on':''}" onclick="setAlt(${n})">${esc(t)}</button>`;
+  const segs = [btn(0,'当前版')].concat(list.map((o,i)=>btn(i+1, o.label || ('其他版本'+(i+1)))));
+  return `<div class="altbar"><span class="albl">版本</span>
+    <div class="altseg">${segs.join('')}</div>
+    <span class="alhint">${curVer?'金色 = 与当前版不同的地方':'当前版为对比基准'}</span></div>`;
 }
-function setAlt(v){ altOn=v; renderText(); }
+function setAlt(v){ curVer=v; renderText(); }
 
 function renderText(){
   const c = curCard; if(!c) return;
   const src = textSrc(c);
-  const alt = c.alt || null;
-  const own = src !== c;                    // 显示的不是当前启用文本（图版本旧稿 / 存档旧稿）
-  // 对比基准：手上有旧稿存档时，拿旧稿当基准（金标在当前版上）；否则看旧图版本时以当前启用文本为基准。
-  const baseNorm = alt ? (altOn ? '' : plainAll(alt.text)) : (own ? plainAll(c) : '');
+  const others = c.others || null;
+  const isOther = !!(others && curVer>0);
+  const own = src !== c;                    // 显示的不是当前版文本（图版本旧稿 / 其他版本）
+  // 当前版就是对比基准；看其他版本时才标金。
+  const baseNorm = (isOther || (!others && own)) ? plainAll(c) : '';
   const markOn = !!baseNorm;
 
   // 四个文本字段常互相重复（同一段效果被分别写进进化/超进化框），按正文去重
@@ -854,14 +855,14 @@ function renderText(){
   if(sk && sk.cls==='faith' && c.faithName) sk.title = '信仰：' + c.faithName;
   const subHtml = sk ? subPanel(sk, src.crest, baseNorm, markOn) : '';
   // 提示只放在真正有高亮的那一块：差异在正文里就放正文下方，在纹章面板里就放纹章面板里
-  const dn = '金色为与' + (alt ? '上一版' : '最新版') + '文本不同的地方';
+  const dn = '金色为与' + (others ? '当前版' : '最新版') + '文本不同的地方';
   if(html.includes('class="vmark"'))
     html += '<div class="diffnote">' + dn + '</div>';
   $('#effPanel').innerHTML = html;
   $('#subHost').innerHTML = subHtml;
   // 旧稿存档：默认看新版，按钮切到上一版
   const ah = $('#altHost');
-  if(ah) ah.innerHTML = alt ? altBar(alt) : '';
+  if(ah) ah.innerHTML = others ? altBar(others) : '';
   // 共用信仰的体系：信仰面板照卡面原文显示，下面用小字给一个「看同信仰其他卡」的入口
   const fh = $('#faithHost'); if(fh) fh.innerHTML = subHtml && c.faithName ? faithMore(c.faithName) : '';
   const rh = $('#refHost'); if(rh) rh.innerHTML = subBlock(c);   // 切版本后「附属卡牌」跟着换
@@ -883,7 +884,7 @@ function subPanel(kind, txt, base, own){
         `<p>${b.map(ln=>own?markDiff(ln,base):ln).join('<br>')}</p>`).join('')
     : txt;
   const note = inner.includes('class="vmark"')
-    ? '<div class="diffnote">金色为与' + (curCard && curCard.alt ? '上一版' : '最新版') + '文本不同的地方</div>' : '';
+    ? '<div class="diffnote">金色为与' + (curCard && curCard.others ? '当前版' : '最新版') + '文本不同的地方</div>' : '';
   return `<div class="subpanel ${kind.cls}"><div class="subhead">${icon}${esc(kind.title)}</div>
     <div class="subbody">${inner}${note}</div></div>`;
 }
@@ -945,7 +946,7 @@ function renderGallery(){
   }
 }
 
-function pickVer(n){ curImg=n; altOn=false; renderGallery(); renderInfo(curCard); renderText(); }
+function pickVer(n){ curImg=n; curVer=0; renderGallery(); renderInfo(curCard); renderText(); }
 function setView(v){
   curView=v;
   $('#vtFace').classList.toggle('on',v==='face');
