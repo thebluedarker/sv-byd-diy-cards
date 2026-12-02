@@ -1,0 +1,146 @@
+{
+ "妖精": {
+  "img": "images/tk90011110.webp",
+  "thumb": "thumbs/tk90011110.webp",
+  "face": "cardface/tk90011110.webp",
+  "officialId": "90011110",
+  "name": "妖精",
+  "evoHash": ""
+ },
+ "骑士": {
+  "img": "images/tk90021110.webp",
+  "thumb": "thumbs/tk90021110.webp",
+  "face": "cardface/tk90021110.webp",
+  "officialId": "90021110",
+  "name": "骑士",
+  "evoHash": ""
+ },
+ "闪耀的金币": {
+  "img": "images/tk90021350.webp",
+  "thumb": "thumbs/tk90021350.webp",
+  "face": "cardface/tk90021350.webp",
+  "officialId": "90021350",
+  "name": "闪耀的金币",
+  "evoHash": ""
+ },
+ "铁甲骑士": {
+  "img": "images/tk90021120.webp",
+  "thumb": "thumbs/tk90021120.webp",
+  "face": "cardface/tk90021120.webp",
+  "officialId": "90021120",
+  "name": "铁甲骑士",
+  "evoHash": ""
+ },
+ "智慧光辉": {
+  "img": "images/tk10031310.webp",
+  "thumb": "thumbs/tk10031310.webp",
+  "face": "cardface/tk10031310.webp",
+  "officialId": "10031310",
+  "name": "智慧光辉",
+  "evoHash": ""
+ },
+ "守护者巨像": {
+  "img": "images/tk90031120.webp",
+  "thumb": "thumbs/tk90031120.webp",
+  "face": "cardface/tk90031120.webp",
+  "officialId": "90031120",
+  "name": "守护者巨像",
+  "evoHash": ""
+ },
+ "龙之启示": {
+  "img": "images/tk10042310.webp",
+  "thumb": "thumbs/tk10042310.webp",
+  "face": "cardface/tk10042310.webp",
+  "officialId": "10042310",
+  "name": "龙之启示",
+  "evoHash": ""
+ },
+ "怨灵": {
+  "img": "images/tk90051130.webp",
+  "thumb": "thumbs/tk90051130.webp",
+  "face": "cardface/tk90051130.webp",
+  "officialId": "90051130",
+  "name": "怨灵",
+  "evoHash": ""
+ },
+ "蝙蝠": {
+  "img": "images/tk90051120.webp",
+  "thumb": "thumbs/tk90051120.webp",
+  "face": "cardface/tk90051120.webp",
+  "officialId": "90051120",
+  "name": "蝙蝠",
+  "evoHash": ""
+ },
+ "骸骨士兵": {
+  "img": "images/tk90051110.webp",
+  "thumb": "thumbs/tk90051110.webp",
+  "face": "cardface/tk90051110.webp",
+  "officialId": "90051110",
+  "name": "骸骨士兵",
+  "evoHash": ""
+ },
+ "腐臭的僵尸": {
+  "img": "images/tk90051140.webp",
+  "thumb": "thumbs/tk90051140.webp",
+  "face": "cardface/tk90051140.webp",
+  "officialId": "90051140",
+  "name": "腐臭的僵尸",
+  "evoHash": ""
+ },
+ "咆哮狼人": {
+  "img": "images/tk10612120.webp",
+  "thumb": "thumbs/tk10612120.webp",
+  "face": "cardface/tk10612120.webp",
+  "officialId": "10612120",
+  "name": "咆哮狼人",
+  "evoHash": ""
+ },
+ "圣骑兵": {
+  "img": "images/tk90064110.webp",
+  "thumb": "thumbs/tk90064110.webp",
+  "face": "cardface/tk90064110.webp",
+  "officialId": "90064110",
+  "name": "圣骑兵",
+  "evoHash": ""
+ },
+ "圣炎猛虎": {
+  "img": "images/tk90061120.webp",
+  "thumb": "thumbs/tk90061120.webp",
+  "face": "cardface/tk90061120.webp",
+  "officialId": "90061120",
+  "name": "圣炎猛虎",
+  "evoHash": ""
+ },
+ "神圣猎鹰": {
+  "img": "images/tk90061110.webp",
+  "thumb": "thumbs/tk90061110.webp",
+  "face": "cardface/tk90061110.webp",
+  "officialId": "90061110",
+  "name": "神圣猎鹰",
+  "evoHash": ""
+ },
+ "改良型·悬丝傀儡": {
+  "img": "images/tk90071120.webp",
+  "thumb": "thumbs/tk90071120.webp",
+  "face": "cardface/tk90071120.webp",
+  "officialId": "90071120",
+  "name": "改良型·悬丝傀儡",
+  "evoHash": ""
+ },
+ "悬丝傀儡": {
+  "img": "images/tk90071110.webp",
+  "thumb": "thumbs/tk90071110.webp",
+  "face": "cardface/tk90071110.webp",
+  "officialId": "90071110",
+  "name": "悬丝傀儡",
+  "evoHash": ""
+ },
+ "大洋虎鲸": {
+  "img": "images/tk90041130.webp",
+  "thumb": "thumbs/tk90041130.webp",
+  "face": "cardface/tk90041130.webp",
+  "officialId": "90041130",
+  "name": "大洋虎鲸",
+  "evoHash": "912e0a7fa7ed4efeb6e0af7c23d5b9db"
+ }
+}

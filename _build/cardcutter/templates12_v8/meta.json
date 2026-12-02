@@ -1,0 +1,98 @@
+{
+ "unit_brone": {
+  "mask": "unit_brone.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "unit_silver": {
+  "mask": "unit_silver.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "unit_gold": {
+  "mask": "unit_gold.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "unit_legend": {
+  "mask": "unit_legend.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "spell_brone": {
+  "mask": "spell_brone.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "spell_silver": {
+  "mask": "spell_silver.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "spell_gold": {
+  "mask": "spell_gold.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "spell_legend": {
+  "mask": "spell_legend.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "amulet_brone": {
+  "mask": "amulet_brone.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "amulet_silver": {
+  "mask": "amulet_silver.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "amulet_gold": {
+  "mask": "amulet_gold.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ },
+ "amulet_legend": {
+  "mask": "amulet_legend.png",
+  "circle": [
+   197.2,
+   310.0,
+   53.3
+  ]
+ }
+}

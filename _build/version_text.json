@@ -1,0 +1,144 @@
+{
+ "不知夏": {
+  "“联动”/鸣潮/不知夏ver4.1.png": {
+   "d2": "使自己获得『纹章：不知夏』。若已有该纹章，则对战场上所有随从造成3点伤害。",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]自己的回合结束时，对于自己的战场上的每个已受伤的随从，使其+X/+X。X为其已损失的生命值。随后，使对手的牌组中的随机Y个随从+1/+1。Y为自己的战场上的已损失的生命值合计。[/font][/color]",
+   "cost": 3
+  },
+  "“联动”/鸣潮/不知夏ver4.png": {
+   "d2": "使自己获得『纹章：不知夏』。若已有该纹章，则对战场上所有随从造成3点伤害。",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]自己的回合结束时，对于自己的战场上的每个已受伤的随从，使其+X/+X。X为其已损失的生命值。随后，使对手的牌组中的随机Y个随从+1/+1。Y为自己的战场上的已损失的生命值合计。[/font][/color]",
+   "cost": 3
+  },
+  "“联动”/鸣潮/不知夏.png": {
+   "d1": "使双方获得『纹章：不知夏』。",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]吟唱[/color]_2】\n自己的战场上的随从进化时，使其【[color=ffdf1f]伪装[/color]】为与其名称相同的进化前随从。回复自己的主战者3点生命值。[/font][/color]",
+   "cost": 2
+  },
+  "“联动”/鸣潮/不知夏ver2.png": {
+   "d1": "使自己获得『纹章：不知夏』。若已有该纹章，则抽取1张随从，使其+1/+1且获得【[color=ffdf1f]守护[/color]】。",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]X起始为0。\n自己抽取随从时，使本纹章的X变为其攻击力值。\n\n自己的随从离场时，若其攻击力小于X，则使战场上所有攻击力小于X的随从+1/+1。若大于X，则使自己的牌组中的随机X张随从+1/+1。[/font][/color]",
+   "cost": 2
+  },
+  "“联动”/鸣潮/不知夏ver3.png": {
+   "d1": "使自己获得『纹章：不知夏』。",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]吟唱[/color]_2】\n自己的回合结束时，使战场上的所有获得过攻击力或生命值增加效果的随从-0/-2且获得【[color=ffdf1f]屏障[/color]】。随后，若有随从因此能力被破坏，则使战场上的所有随从+X/+X。X为破坏的张数。[/font][/color]",
+   "cost": 2
+  },
+  "“联动”/鸣潮/不知夏ver5.png": {
+   "d1": "选择自己的手牌中的1张随从，若其未获得过使攻击力或生命值增加效果，则使其+1/+1。若其获得过，则使自己的战场上的所有随从+X/+Y，X/Y为该随从获得的使攻击力/生命值增加的数值。",
+   "cost": 2
+  }
+ },
+ "枯荣的回轮": {
+  "未完成品/枯荣的回轮ver2.1.png": {
+   "d1": "[color=f0f0f0][font top=20,font bt=20]使自己获得『纹章：枯荣的回轮』。若已持有该纹章，则抽取1张卡牌。[/font][/color]",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]自己的回合结束时，使自己的手牌中的随机2张费用最低的卡牌返回牌组。回复自己的主战者2点生命值。抽取1张卡牌。随后，若自己的主战者生命值已达上限或自己的手牌数为1或以下，则破坏本纹章。[/font][/color]"
+  },
+  "未完成品/枯荣的回轮.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]使战场上的所有随从获得「【[color=ffdf1f]攻击时[/color]】使本随从和自己的战场上的随机1个随从+0/+1」和「本随从在战场上获得攻击力或生命值增加时，若为本回合的合计第3次或以上，则本随从返回手牌」。[/font][/color]"
+  }
+ },
+ "予取予求的荷官": {
+  "予取予求的荷官ver2.png": {
+   "d1": "[color=f0f0f0][font top=15,font bt=15]【[color=ffdf1f]入场曲[/color]】对手的战场上的所有随从+1/+1。本随从+0/+X。X为对手的战场上的随从数。[/font][/color]",
+   "d2": "[color=f0f0f0][font top=15,font bt=15]【[color=ffdf1f]守护[/color]】\n【[color=ffdf1f]交战时[/color]】若交战对象攻击力或生命值获得过+效果，则破坏该随从。[/font][/color]",
+   "super": "[color=f0f0f0][font top=15,font bt=15]【[color=ffdf1f]超进化时[/color]】使自己获得『纹章：予取予求的荷官』。[/font][/color]",
+   "cre": "[color=f0f0f0][font top=15,font bt=15]【[color=ffdf1f]吟唱[/color]_5】\n自己的随从对随从攻击后，若该随从未被破坏且攻击对象被破坏，使该随从转变为未攻击状态。本纹章倒计数-1。[/font][/color]"
+  }
+ },
+ "剑之魔法少女": {
+  "剑之魔法少女.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]突进[/color]】[/font][/color]",
+   "super": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]爆能强化[/color]_4】召唤1个『[color=ffdf1f]铁甲骑士[/color]』。\n【[color=ffdf1f]入场曲[/color]】召唤1个『[color=ffdf1f]铁甲骑士[/color]』。随后，按顺序发动以下X个能\n力。X为本随从召唤的超出战场上限的随从数。\n（1）使自己的战场上的所有随从+1/+1。且获得【[color=ffdf1f]突进[/color]】。\n（2）本随从+1/+1且获得【[color=ffdf1f]疾驰[/color]】。[/font][/color]"
+  }
+ },
+ "觉迷暝照": {
+  "体系与关键字/异费体系/觉迷瞑照.png": {
+   "super": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]进化时[/color]】自己的手牌每有1种不同的费用，便按顺序发动以下1个能力1次。\n（1）召唤1个『[color=ffdf1f]守护者巨像[/color]』。\n（2）使自己的战场上从右起的1个『[color=ffdf1f]守护者巨像[/color]』获得【[color=ffdf1f]屏障[/color]】。[/font][/color]"
+  }
+ },
+ "龙王·普拉顿桑克斯": {
+  "“联动”/黑魂和老头环/普拉顿桑克斯ver2.png": {
+   "ev": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]守护[/color]】\n1回合可以攻击2次。\n【[color=ffdf1f]交战时[/color]】若交战对象的攻击力不小于本随从的生命值，则对对手的战场上的所有随从和对手的主战者造成5点伤害。[/font][/color]"
+  },
+  "“联动”/黑魂和老头环/普拉顿桑克斯.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]守护[/color]】\n受到的4点或以上的伤害变为3点。\n【[color=ffdf1f]交战时[/color]】若交战对象的攻击力不小于本随从的生命值，则对对手的战场上的所有随从和对手的主战者造成5点伤害。[/font][/color]"
+  }
+ },
+ "畸变血肉": {
+  "未完成品/畸变血肉.png": {
+   "d1": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]突进[/color]】\n若自己的剩余费用为0，则本随从「无法攻击随从或主战者」。\n自己回合结束时，破坏本随从。\n【[color=ffdf1f]攻击时[/color]】消费自己1点能量点，抽取1张卡牌。破坏本随从。\n【[color=ffdf1f]谢幕曲[/color]】回复自己的主战者1点生命值。[/font][/color]\n",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]入场曲[/color]】回合结束前，本随从获得「不会被能力破坏」。[/font][/color]"
+  }
+ },
+ "同余": {
+  "同余.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]选择自己的1张手牌，舍弃该手牌。抽取1张卡牌。若选择的卡牌的费用的最后一位数等于战场上卡牌原始费用乘积的最后一位数，则改为破坏战场上的所有随从。[/font][/color]"
+  }
+ },
+ "以终为始": {
+  "以终为始.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]选择战场上的1个随从，使其消失。。\n使该随从的主战者获得『纹章：以终为始』，并使该纹章记录的随从转变为因此能力消失的随从。[/font][/color]"
+  }
+ },
+ "通往自由之桥": {
+  "通往自由之桥.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]启动[/color]】选择自己的手牌中的1张随从与自己的战场上的1个随从。使后者【[color=ffdf1f]伪装[/color]】为前者且获得「自己的回合开始，移除本随从的\n【[color=ffdf1f]伪装[/color]】记录」。使前者消失。[/font][/color]"
+  }
+ },
+ "灭烛见真火": {
+  "“联动”/白银之城/灭烛见真火.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]选择战场上的1个随从，使其攻击力变为0。对其对手的战场上的所有随从造成X点伤害。X为降低的攻击力。[/font][/color]"
+  }
+ },
+ "幽鬼": {
+  "幽鬼ver2.png": {
+   "d1": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]入场曲[/color]】使自己获得『纹章：幽鬼』。若已持有该纹章，则使本随从获得【[color=ffdf1f]突进[/color]】和【[color=ffdf1f]屏障[/color]】。[/font][/color]",
+   "ev": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]进化时[/color]】选择战场上的1个其他随从，破坏该随从。[/font][/color]",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]吟唱[/color]_1】\n战场上的随从被破坏时，若自己的战场上有『[color=ffdf1f]幽鬼[/color]』，则使自己的战场上的随机1个随从+1/+1。使本纹章倒计数+1。\n随后，若本纹章倒计数为6或以上，则破坏本纹章，对对手战场上的所有随从和对手的主战者造成6点伤害。[/font][/color]"
+  }
+ },
+ "不见春": {
+  "“联动”/鸣潮/不见春.png": {
+   "d1": "[color=f0f0f0][font top=20,font bt=20]使自己获得『纹章：不见春』。若已有该纹章，则使其倒计数-4。[/font][/color]",
+   "cre": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]吟唱[/color]_10】\n自己的主战者回复生命值时，使其数值变为0。本纹章倒计数-X。X为因此能力减少的回复值。\n【[color=ffdf1f]谢幕曲[/color]】回复自己的主战者16点生命值。对对手的战场上的所有随从和对手的主战者分配X点伤害。X此效果溢出治疗量。[/font][/color]"
+  }
+ },
+ "渐染悲凉的故人": {
+  "渐染悲凉的故人（临时卡图）.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]【[color=ffdf1f]入场曲[/color]】使本随从【[color=ffdf1f]伪装[/color]】为本场对战中的已被破坏的原始费用最高的随从。若该随从为对手的随从，则将本随从召唤到对手的战场上。[/font][/color]"
+  }
+ },
+ "你与我": {
+  "“联动”/鸣潮/你与我ver2.png": {
+   "d2": "[color=f0f0f0][font top=20,font bt=20]选择自己的1张手牌，若对手的手牌中有费用为X的卡牌，则抽取1张与所选择卡牌名称相同的卡牌。若对手的手牌中没有费用为X的卡牌，则回复自己的主战者2点生命值。X为所选择卡牌的费用。[/font][/color]"
+  },
+  "“联动”/鸣潮/你与我.png": {
+   "d1": "[color=f0f0f0][font top=20,font bt=20]选择自己的1张手牌，若对手的手牌中有费用为X的卡牌，则抽取2张费用为X的卡牌。若对手的手牌中没有费用为X的卡牌，则回复自己的主战者4点生命值。X为所选择卡牌的费用。[/font][/color]",
+   "cost": 2
+  }
+ },
+ "不为己身的魔女": {
+  "不为己身的魔女ver1.png": {
+   "d1": "【[color=ffdf1f]入场曲[/color]】选择对手的战场上的1个随从，消耗自己X点能量点，使该随从与本随从分别变身为对方。X为所选择随从的费用值。",
+   "ev": "【[color=ffdf1f]进化时[/color]】发动与【[color=ffdf1f]入场曲[/color]】相同的能力。",
+   "cost": 1,
+   "attack": "0",
+   "defence": "4"
+  },
+  "“联动”/魔法少女的魔女审判/不为己身的魔女.png": {
+   "d1": "【[color=ffdf1f]入场曲[/color]】选择战场上的1个随从。使该随从与本随从相互【[color=ffdf1f]伪装[/color]】为对方。其中一方解除【[color=ffdf1f]伪装[/color]】时，另一方也会解除伪装。其中一方被破坏时，另一方移除【[color=ffdf1f]伪装[/color]】记录。",
+   "cost": 5,
+   "attack": "4",
+   "defence": "4"
+  },
+  "不为己身的魔女ver0.png": {
+   "d1": "【[color=ffdf1f]入场曲[/color]】选择对手的战场上的1个随从，消耗自己X点能量点，使该随从与本随从分别变身为对方。X为所选择随从的费用值-4。",
+   "ev": "【[color=ffdf1f]进化时[/color]】发动与【[color=ffdf1f]入场曲[/color]】相同的能力。",
+   "cost": 4,
+   "attack": "0",
+   "defence": "8"
+  }
+ }
+}
