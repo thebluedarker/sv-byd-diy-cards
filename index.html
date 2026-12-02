@@ -375,7 +375,7 @@
 <script src="data/cards.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curImg = 0, curView = 'face', curVer = 0;
+let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curView = 'face', curVer = 0;
 const RARE_CLS = {'虹':'c-虹','金':'c-金','银':'c-银','铜':'c-铜'};
 const CLS_COLOR = {'精灵':'#6dbf82','皇家护卫':'#d9b263','皇家':'#d9b263','巫师':'#9b84d8','龙族':'#d97a4e',
   '梦魇':'#8f6cd4','主教':'#dfcd8c','超越者':'#5fb6c9','中立':'#94a0ad'};
@@ -445,7 +445,7 @@ function openFromUrl(){
     openGhost(c);          // 附属卡牌：只单独打开这一张，不把总开关打开
   }
   const v = parseInt(q.get('v')||'0',10);          // ?v=2 直接定位到第 2 个版本（0 起）
-  if(v>0){ const n = (curCard.images||[]).length; if(v<n) pickVer(v); }
+  if(v>0 && curCard && v<verTotal(curCard)) setVer(v);
 }
 
 function renderMeta(){  const subN=(META.subCards||0)+(META.officialTokens||0);
@@ -653,7 +653,7 @@ function subBlock(c){
   const isAura = r => r.k==='crest' || r.k==='faith'
     || /^(纹章|信仰|激奏|结晶)\s*[：:]/.test(r.n||'');
   // 旧版卡图可能引用新版已删掉的衍生物：优先用这一版自己的引用清单
-  const vIm = (c.images||[])[curImg];
+  const vIm = verImg(c, curVer);
   const vRefs = (vIm && vIm.eff && Array.isArray(vIm.eff.refs)) ? vIm.eff.refs : null;
   const refs = (vRefs || c.refs || []).filter(r => !isAura(r));
   if(!refs.length) return '';
@@ -699,7 +699,7 @@ function renderInfo(c){
   info.push(infoRow('类型', c.type && c.type!=='未知' ? c.type : '-'));
   if(c.rare && c.rare!=='未知') info.push(infoRow('稀有度', c.rare+'卡', RARE_CLS[c.rare]));
   if(c.cls && c.cls!=='未知' && c.cls!=='附属') info.push(infoRow('职业', c.cls));
-  const vIm = (c.images||[])[curImg];
+  const vIm = verImg(c, curVer);
   const vCost = (vIm && vIm.eff && vIm.eff.cost!==undefined) ? vIm.eff.cost : c.cost;
   if(vCost!==null && vCost!==undefined && vCost!=='')
     info.push(infoRow('费用', String(vCost) + (String(vCost)!==String(c.cost) ? '（旧版）' : '')));
@@ -721,7 +721,7 @@ function renderInfo(c){
 }
 
 function openCard(c){
-  curCard=c; curImg=0; curVer=0;
+  curCard=c; curVer=0;
   const hasImg = !!(c.images && c.images.length);
   const ghost = !!c.ghost;                          // 只有名字、没有卡图和数值
   // 有图无数据的卡：默认展示「原图说明」，效果文字在说明图里才看得到
@@ -782,10 +782,7 @@ function openCard(c){
 // 当前版本如果有自己的文本（旧卡图印的是旧稿），就用那一份；否则用最新的启用文本。
 // alt 是「新稿覆盖旧稿」的存档文本：默认仍看新版，点了「上一版」才切过去。
 function textSrc(c){
-  const o = (curVer>0 && c.others) ? c.others[curVer-1] : null;
-  if(o) return o.text;
-  const im = (c.images||[])[curImg];
-  return (im && im.eff) ? im.eff : c;
+  return verText(c, curVer);
 }
 
 // 印卡机只有一个「纹章」文本槽，里面可能装的是纹章 / 信仰 / 激奏 / 结晶，按正文关键词判断类型
@@ -813,24 +810,47 @@ function markDiff(line, base){
   }).join('');
 }
 
-// 复数版本但作者觉得旧版更好：当前版=旧稿（也是对比基准），实时库那版收成「其他版本1」
-function altBar(list){
-  const btn = (n,t) => `<button class="${curVer===n?'on':''}" onclick="setAlt(${n})">${esc(t)}</button>`;
-  const segs = [btn(0,'当前版')].concat(list.map((o,i)=>btn(i+1, o.label || ('其他版本'+(i+1)))));
+// 版本 = 当前版(0) + 其他版本1..N。多卡图时一张图一个版本；只有一份图时用存档文本 others。
+function verImgs(c){ return ((c.images||[]).length > 1) ? c.images : null; }
+function verTotal(c){
+  const ims = verImgs(c);
+  return ims ? ims.length : (c.others||[]).length + 1;
+}
+function verImg(c,n){
+  const ims = verImgs(c);
+  if(ims) return ims[Math.max(0, Math.min(n, ims.length-1))];
+  return (c.images||[])[0];
+}
+function verText(c,n){
+  if(n>0 && !verImgs(c) && c.others && c.others[n-1]) return c.others[n-1].text;
+  const im = verImg(c,n);
+  return (im && im.eff) ? im.eff : c;
+}
+function verName(c,n){
+  if(n===0) return '当前版';
+  if(!verImgs(c) && c.others && c.others[n-1] && c.others[n-1].label) return c.others[n-1].label;
+  return '其他版本' + n;
+}
+// 版本切换条：卡图的旧版、文本的其他版本走同一个控件
+function verBar(c){
+  const total = verTotal(c), segs = [];
+  for(let n=0;n<total;n++){
+    const im = verImg(c,n);
+    const tip = (im && im.label) ? im.label : '';
+    segs.push(`<button class="${curVer===n?'on':''}" title="${esc(tip)}"
+      onclick="setVer(${n})">${esc(verName(c,n))}</button>`);
+  }
   return `<div class="altbar"><span class="albl">版本</span>
     <div class="altseg">${segs.join('')}</div>
     <span class="alhint">${curVer?'金色 = 与当前版不同的地方':'当前版为对比基准'}</span></div>`;
 }
-function setAlt(v){ curVer=v; renderText(); }
 
 function renderText(){
   const c = curCard; if(!c) return;
   const src = textSrc(c);
-  const others = c.others || null;
-  const isOther = !!(others && curVer>0);
-  const own = src !== c;                    // 显示的不是当前版文本（图版本旧稿 / 其他版本）
-  // 当前版就是对比基准；看其他版本时才标金。
-  const baseNorm = (isOther || (!others && own)) ? plainAll(c) : '';
+  const own = src !== c;                    // 显示的不是当前版文本（图版本旧稿 / 存档其他版本）
+  // 当前版就是对比基准；切到其他版本时才标金。
+  const baseNorm = curVer>0 ? plainAll(verText(c,0)) : '';
   const markOn = !!baseNorm;
 
   // 四个文本字段常互相重复（同一段效果被分别写进进化/超进化框），按正文去重
@@ -855,14 +875,13 @@ function renderText(){
   if(sk && sk.cls==='faith' && c.faithName) sk.title = '信仰：' + c.faithName;
   const subHtml = sk ? subPanel(sk, src.crest, baseNorm, markOn) : '';
   // 提示只放在真正有高亮的那一块：差异在正文里就放正文下方，在纹章面板里就放纹章面板里
-  const dn = '金色为与' + (others ? '当前版' : '最新版') + '文本不同的地方';
   if(html.includes('class="vmark"'))
-    html += '<div class="diffnote">' + dn + '</div>';
+    html += '<div class="diffnote">金色为与当前版文本不同的地方</div>';
   $('#effPanel').innerHTML = html;
   $('#subHost').innerHTML = subHtml;
-  // 旧稿存档：默认看新版，按钮切到上一版
+  // 多版本：卡图旧版 / 存档其他版本都从这条切
   const ah = $('#altHost');
-  if(ah) ah.innerHTML = others ? altBar(others) : '';
+  if(ah) ah.innerHTML = verTotal(c)>1 ? verBar(c) : '';
   // 共用信仰的体系：信仰面板照卡面原文显示，下面用小字给一个「看同信仰其他卡」的入口
   const fh = $('#faithHost'); if(fh) fh.innerHTML = subHtml && c.faithName ? faithMore(c.faithName) : '';
   const rh = $('#refHost'); if(rh) rh.innerHTML = subBlock(c);   // 切版本后「附属卡牌」跟着换
@@ -884,7 +903,7 @@ function subPanel(kind, txt, base, own){
         `<p>${b.map(ln=>own?markDiff(ln,base):ln).join('<br>')}</p>`).join('')
     : txt;
   const note = inner.includes('class="vmark"')
-    ? '<div class="diffnote">金色为与' + (curCard && curCard.others ? '当前版' : '最新版') + '文本不同的地方</div>' : '';
+    ? '<div class="diffnote">金色为与当前版文本不同的地方</div>' : '';
   return `<div class="subpanel ${kind.cls}"><div class="subhead">${icon}${esc(kind.title)}</div>
     <div class="subbody">${inner}${note}</div></div>`;
 }
@@ -894,27 +913,18 @@ function updateEdges(){
   $('#nextBtn').disabled = curIndex<0 || curIndex>=filtered.length-1;
 }
 
-// 版本标签：优先取文件名里的版本号（ver2 / v1.5 / 卡图2），否则最新一张标「最新」、其余标「旧版」
-// 版本标题：带 ver 号的就用 ver 号；没有的话按「这张卡图有没有自己的文本」判断，
-// 不能按索引——有的卡作者要保留旧版为默认，images[0] 反而是旧版。
-function verCap(im, n){
-  const lb = im.label || '';
-  const m = lb.match(/[vV]er\s*[\d.]+|[vV]\d+(?:\.\d+)?|[·・]\s*[\d.]+/);
-  if(m) return m[0].replace(/^[vV]/, 'v');
-  return im.eff ? '旧版' : '最新';
-}
-
-// 卡图区渲染：单张显示当前版本，多版本靠下方缩略图切换（不再并排）
+// 卡图区渲染：显示当前版本的卡图，多版本时下方给缩略图（版本切换条在右侧效果区，两处联动）
 function renderGallery(){
   const c = curCard; if(!c) return;
   const imgs = c.images || [];
   const main = $('#mainImg'), th = $('#thumbs'), vb = $('#vbar');
+  if(vb){ vb.className='vbar'; vb.innerHTML=''; }   // 版本切换统一走右侧「当前版 / 其他版本N」
   if(!imgs.length){
     main.style.display='none'; th.innerHTML=''; th.style.display='none';
-    vb.className='vbar'; vb.innerHTML=''; return;
+    return;
   }
-  curImg = Math.max(0, Math.min(curImg, imgs.length-1));
-  const im = imgs[curImg];
+  curVer = Math.max(0, Math.min(curVer, verTotal(c)-1));
+  const im = verImg(c, curVer);
 
   if(curView==='face'){
     main.src = im.face || im.img;
@@ -926,27 +936,25 @@ function renderGallery(){
   main.style.display='block';
   $('#noImg').style.display='none';
 
-  // 当前版本标签
-  if(imgs.length>1){
-    const hasOld = imgs.some((x,i)=>i!==curImg && x.eff);
-    const tag = im.eff ? '<span class="vtag">本版效果</span>'
-              : (hasOld ? '<span class="vtag cur">最新版文本</span>' : '');
-    vb.className='vbar show';
-    vb.innerHTML = `<span>共 ${imgs.length} 个版本</span><b>${esc(verCap(im,curImg))}</b>` + tag +
-      '<span class="hint">点下方缩略图切换</span>';
+  const vims = verImgs(c);
+  if(vims){
     th.style.display='flex';
-    th.innerHTML = imgs.map((x,n)=>{
+    th.innerHTML = vims.map((x,n)=>{
       const src = curView==='face' ? (x.face||x.thumb||x.img) : (x.thumb||x.img);
-      return `<img src="${src}" class="${n===curImg?'on':''}" onclick="pickVer(${n})"
-        title="${esc(verCap(x,n))}${x.label?' · '+esc(x.label):''}">`;
+      return `<img src="${src}" class="${n===curVer?'on':''}" onclick="setVer(${n})"
+        title="${esc(verName(c,n))}${x.label?' · '+esc(x.label):''}">`;
     }).join('');
   } else {
-    vb.className='vbar'; vb.innerHTML='';
     th.innerHTML=''; th.style.display='none';
   }
 }
 
-function pickVer(n){ curImg=n; curVer=0; renderGallery(); renderInfo(curCard); renderText(); }
+// 切换版本：换卡图 + 换效果文本（图版本与文本版本共用同一套编号）
+function setVer(n){
+  if(!curCard) return;
+  curVer = Math.max(0, Math.min(n, verTotal(curCard)-1));
+  renderGallery(); renderInfo(curCard); renderText();
+}
 function setView(v){
   curView=v;
   $('#vtFace').classList.toggle('on',v==='face');
