@@ -764,7 +764,7 @@ function openCard(c){
   d.innerHTML = `
     <h2 class="d-title">${esc(c.name)}${badge}</h2>
     <div class="d-sub">${sub2}</div>
-    ${(c.alsoKnownAs&&c.alsoKnownAs.length)?`<div class="d-alias">又称：${c.alsoKnownAs.map(esc).join('、')}</div>`:''}
+    ${(c.aliases&&c.aliases.length)?`<div class="d-alias">别名：${c.aliases.map(esc).join('、')}</div>`:''}
 
     <div id="altHost"></div>
     <div class="effpanel" id="effPanel"></div>
