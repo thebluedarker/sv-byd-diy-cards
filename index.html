@@ -84,6 +84,12 @@
   .resultbar{display:flex;justify-content:space-between;align-items:center;margin:0 2px 18px;
     font-size:12.5px;color:var(--dim)}
   .resultbar b{color:var(--gold-2);font-size:15px}
+  /* 从卡详情里点「小系列」跳过来的临时筛选：结果栏里显示一条可关闭的提示 */
+  #seriesNote{display:none;margin-left:10px;padding:3px 8px 3px 10px;border-radius:12px;
+    border:1px solid rgba(201,173,116,.36);background:rgba(201,173,116,.12);color:var(--gold-2);font-size:11.5px}
+  #seriesNote.on{display:inline-flex;align-items:center;gap:7px}
+  #seriesNote i{font-style:normal;cursor:pointer;color:#9aa1ac;font-size:13px;line-height:1}
+  #seriesNote i:hover{color:#fff}
   select.sort{font-size:12.5px;padding:7px 11px;border:1px solid var(--line);border-radius:5px;
     background:rgba(0,0,0,.3);color:var(--ink);outline:none;cursor:pointer}
   .rbright{display:flex;align-items:center;gap:14px}
@@ -190,6 +196,13 @@
   .it{display:flex;gap:10px;min-width:0}
   .it .lb{color:var(--dim);flex:0 0 auto;white-space:nowrap}
   .it .vl{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 小系列（卡图所在子文件夹）：点一下只看这一组的其他卡 */
+  .it .vl .sublink{color:var(--gold-2);cursor:pointer;border-bottom:1px dashed rgba(201,173,116,.55)}
+  .it .vl .sublink:hover{color:#fff;border-bottom-color:var(--gold)}
+  /* 共用信仰面板下方的小字入口 */
+  .faithmore{margin:8px 0 2px;font-size:11.5px;color:var(--dim);letter-spacing:.02em}
+  .faithmore span{color:var(--gold-2);cursor:pointer;border-bottom:1px dashed rgba(201,173,116,.45)}
+  .faithmore span:hover{color:#fff;border-bottom-color:var(--gold)}
   .vl.c-虹{color:var(--r-虹)} .vl.c-金{color:var(--r-金)} .vl.c-银{color:var(--r-银)} .vl.c-铜{color:var(--r-铜)}
 
   .rightcol{padding:30px 30px 26px;display:flex;flex-direction:column;min-width:0}
@@ -205,6 +218,15 @@
   .vmark{background:rgba(201,173,116,.26);color:#ffe9bd;border-radius:2px;padding:0 1px;
     box-shadow:inset 0 -1px 0 rgba(214,186,126,.75)}
   .diffnote{margin-top:10px;font-size:11px;color:#8b7a58;letter-spacing:.04em}
+  /* 新版覆盖旧稿：效果文本切换条（默认新版，可切到存档的上一版） */
+  .altbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .altbar .albl{font-size:11px;color:#7d8492;letter-spacing:.1em}
+  .altseg{display:inline-flex;border:1px solid rgba(201,173,116,.34);border-radius:4px;overflow:hidden}
+  .altseg button{background:none;border:0;color:#8b94a2;font:inherit;font-size:11.5px;
+    padding:4px 11px;cursor:pointer;letter-spacing:.04em;transition:.16s}
+  .altseg button:hover{color:var(--gold-2);background:rgba(201,173,116,.1)}
+  .altseg button.on{background:rgba(201,173,116,.2);color:#ffe9bd}
+  .altbar .alhint{font-size:11px;color:#6f7583}
   /* 效果条目之间的分隔线：两端渐隐的金线 */
   .effsep{height:1px;margin:19px 0;
     background:linear-gradient(90deg,rgba(201,173,116,0),rgba(201,173,116,.62) 10%,
@@ -305,7 +327,7 @@
   </div>
 
   <div class="resultbar">
-    <div>共找到 <b id="count">0</b> 张卡牌<span id="imgOnlyNote"></span></div>
+    <div>共找到 <b id="count">0</b> 张卡牌<span id="imgOnlyNote"></span><span id="seriesNote"></span></div>
     <div class="rbright">
       <label class="subtoggle"><input type="checkbox" id="showSub" autocomplete="off"><span>显示附属卡牌</span></label>
       <select class="sort" id="sort">
@@ -353,7 +375,7 @@
 <script src="data/cards.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curImg = 0, curView = 'face';
+let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curImg = 0, curView = 'face', altOn = false;
 const RARE_CLS = {'虹':'c-虹','金':'c-金','银':'c-银','铜':'c-铜'};
 const CLS_COLOR = {'精灵':'#6dbf82','皇家护卫':'#d9b263','皇家':'#d9b263','巫师':'#9b84d8','龙族':'#d97a4e',
   '梦魇':'#8f6cd4','主教':'#dfcd8c','超越者':'#5fb6c9','中立':'#94a0ad'};
@@ -366,7 +388,7 @@ function phCard(c, big){
   const typeTxt = (c.type && c.type!=='未知') ? c.type : '卡牌';
   return `<div class="phwrap${big?' ph-big':''}">
     <div class="phcard" style="--cc:${col}" title="${name}（暂无成卡图）">
-      <span class="ph-cost">${esc(c.cost!=null&&c.cost!=='' ? c.cost : '–')}</span>
+      ${(c.cost!=null&&c.cost!=='')?`<span class="ph-cost">${esc(c.cost)}</span>`:''}
       <div class="ph-name">${name}</div>
       <div class="ph-mid"><span class="ph-type">${esc(typeTxt)}</span>
         <span>${esc(c.rare&&c.rare!=='未知'?c.rare+'卡':'')}</span>
@@ -454,6 +476,8 @@ function buildFilters(){
       b.className='chip';
       b.textContent=v; b.dataset.key=g.key; b.dataset.val=v;
       b.onclick=()=>{
+        state.subSeries = null;          // 点任何大类筛选，都退出「只看某个小系列 / 某个信仰」
+        state.faith = null;
         if(state[g.key]===v){ state[g.key]=null; b.classList.remove('on'); }
         else { state[g.key]=v; box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }
         apply();
@@ -475,6 +499,10 @@ function apply(){
     for(const k of ['cls','rare','type','series']){
       if(state[k] && c[k]!==state[k]) return false;
     }
+    // 小系列只在大类之下进一步收窄，候选框里仍然是「系列」那几个大类
+    if(state.subSeries && c.subSeries!==state.subSeries) return false;
+    // 共用信仰（咒死体系 / 日月信仰）：按信仰本名收窄，跨小系列也能聚到一起
+    if(state.faith && c.faithName!==state.faith) return false;
     if(q && !(c.search||'').toLowerCase().includes(q) && !(c.name||'').toLowerCase().includes(q)) return false;
     return true;
   });
@@ -496,6 +524,16 @@ function apply(){
   const nSub = list.filter(c=>c.isSub).length;
   const nSubAll = (META.subCards||0) + (META.officialTokens||0);
   $('#count').textContent = list.length;
+  const sn = $('#seriesNote');
+  if(sn){
+    if(state.faith){
+      sn.className='on';
+      sn.innerHTML = `信仰：${esc(state.faith)} <i onclick="clearSubSeries()" title="退出筛选">×</i>`;
+    } else if(state.subSeries){
+      sn.className='on';
+      sn.innerHTML = `分类：${esc(state.series||'')}${state.series?'·':''}${esc(state.subSeries)} <i onclick="clearSubSeries()" title="退出筛选">×</i>`;
+    } else { sn.className=''; sn.innerHTML=''; }
+  }
   $('#imgOnlyNote').textContent = nSub ? '（其中 '+nSub+' 张为附属卡牌）'
     : (nSubAll ? '（另有 '+nSubAll+' 张附属卡牌，勾选右上可显示）' : '');
   $('#empty').style.display = list.length ? 'none':'block';
@@ -606,11 +644,14 @@ function subBlock(c){
     if(!(c.fromNames||[]).length) return '';
     const names=(c.fromNames||[]).map((n,i)=>
       `<span class="refchip" onclick="openById('${(c.from||[])[i]||''}')">${esc(n)}</span>`).join('');
-    return `<div class="subrefs"><div class="sublabel">${esc((c.subLabel||'附属卡牌') + (c.type&&c.type!=='附属' ? ' · '+c.type : ''))}</div>
+    const label = (c.subLabel||'附属卡牌') + (c.type&&c.type!=='附属' ? ' · '+c.type : '');
+    return `<div class="subrefs"><div class="sublabel">${esc(label)}</div>
       <div class="refchips">${names}</div>
       <div class="refhint">它出现在下列卡牌的效果里；点卡名可以跳过去看完整效果。</div></div>`;
   }
-  const isAura = r => r.k==='crest' || r.k==='faith' || /^(纹章|信仰|激奏|结晶)\s*[：:]/.test(r.n||'');
+  // 纹章 / 信仰 / 激奏 / 结晶 不算附属卡牌（正文已经在上面各自的字面板里）。
+  const isAura = r => r.k==='crest' || r.k==='faith'
+    || /^(纹章|信仰|激奏|结晶)\s*[：:]/.test(r.n||'');
   // 旧版卡图可能引用新版已删掉的衍生物：优先用这一版自己的引用清单
   const vIm = (c.images||[])[curImg];
   const vRefs = (vIm && vIm.eff && Array.isArray(vIm.eff.refs)) ? vIm.eff.refs : null;
@@ -622,6 +663,15 @@ function subBlock(c){
   return `<div class="subrefs"><div class="sublabel">附属卡牌</div>
     <div class="refchips">${chips}</div>
     <div class="refhint">这张卡召唤 / 生成的衍生物，点卡名可以看详情。</div></div>`;
+}
+
+// 共用信仰的体系（咒死体系 / 日月信仰）：信仰正文按卡面原文显示在信仰面板里，
+// 面板下方用小字给一个入口，去看拥有同一个信仰的其他卡牌。
+function faithMore(name){
+  // 和列表口径一致：附属卡牌默认不进列表，所以只数本体
+  const n = DATA.filter(c=>c.faithName===name && !c.isSub).length;
+  return `<div class="faithmore"><span onclick="viewFaith()">查看拥有此信仰的其他卡牌`+
+    `${n>1?'（共 '+n+' 张）':''}</span></div>`;
 }
 
 // 点卡名跳到另一张卡：当前列表里有就正常打开；没有（比如附属卡牌被开关挡着）
@@ -658,13 +708,20 @@ function renderInfo(c){
   if(c.illus) info.push(infoRow('画师', c.illus));
   if(c.date) info.push(infoRow('日期', c.date));
   if(c.source!=='official') info.push(infoRow('DIY', '渐染悲凉'));
-  if(c.series && c.series!=='json') info.push(infoRow('分类', c.series));
+  // 分类 = 大类 · 小系列（卡图所在子文件夹，体系与关键字/AAA关键字/诅咒 → 诅咒）。
+  // 小系列那几个字本身就是入口：点一下只看同一体系的卡。大类筛选仍然只有大类这一级。
+  if(c.series && c.series!=='json'){
+    const sub = (c.subSeries && c.subSeries!==c.series)
+      ? `·<span class="sublink" onclick="viewSubSeries()" title="只看「${esc(c.subSeries)}」这一组的其他卡">${esc(c.subSeries)}</span>`
+      : '';
+    info.push(`<div class="it"><span class="lb">分类</span><span class="vl">${esc(c.series)}${sub}</span></div>`);
+  }
   if(c.isSub && (c.fromNames||[]).length) info.push(infoRow('出现于', (c.fromNames||[]).length+' 张卡牌'));
   $('#infoGrid').innerHTML = info.join('');
 }
 
 function openCard(c){
-  curCard=c; curImg=0;
+  curCard=c; curImg=0; altOn=false;
   const hasImg = !!(c.images && c.images.length);
   const ghost = !!c.ghost;                          // 只有名字、没有卡图和数值
   // 有图无数据的卡：默认展示「原图说明」，效果文字在说明图里才看得到
@@ -676,18 +733,21 @@ function openCard(c){
 
   // 右侧：标题 + 效果正文（每条能力独立成段，段间加分隔线）+ 纹章子面板 + 附属卡牌 + 按钮栏
   const d=$('#detail');
-  const badge = c.isSub ? `<span class="subtag">${esc(c.subLabel||'附属卡牌')}</span>` : '';
+  const tagWord = c.isSub ? (c.subLabel||'附属卡牌') : '';
+  const badge = c.isSub ? `<span class="subtag">${esc(tagWord)}</span>` : '';
   const sub2 = c.isSub
-    ? esc(c.subLabel||'附属卡牌') + (c.type && c.type!=='附属' ? ' · '+esc(c.type) : '')
+    ? esc(tagWord) + (c.type && c.type!=='附属' && c.type!==tagWord ? ' · '+esc(c.type) : '')
       + (c.cls && c.cls!=='未知' && c.cls!=='附属' ? ' · '+esc(c.cls) : '')
     : esc(c.cls&&c.cls!=='未知'?c.cls:'') + (c.type&&c.type!=='未知'?' · '+esc(c.type):'')
-      + (c.series&&c.series!=='json'?' · '+esc(c.series):'');
+      + (c.series&&c.series!=='json'&&c.series!=='—'?' · '+esc(c.series):'');
   d.innerHTML = `
     <h2 class="d-title">${esc(c.name)}${badge}</h2>
     <div class="d-sub">${sub2}</div>
 
+    <div id="altHost"></div>
     <div class="effpanel" id="effPanel"></div>
     <div id="subHost"></div>
+    <div id="faithHost"></div>
     ${ghost
       ? '<div class="notice">这张附属卡牌没有独立的卡图和费用数值，效果以上面引用它的卡牌为准。</div>'
       : (c.hasData?'':'<div class="notice">这张卡暂无结构化文字数据，效果文字已完整呈现在左侧「原图说明」中。</div>')}
@@ -719,8 +779,10 @@ function openCard(c){
   document.body.style.overflow='hidden';  $('.modal').scrollTop=0;
 }
 
-// 当前版本如果有自己的文本（旧卡图印的是旧稿），就用那一份；否则用最新的启用文本
+// 当前版本如果有自己的文本（旧卡图印的是旧稿），就用那一份；否则用最新的启用文本。
+// alt 是「新稿覆盖旧稿」的存档文本：默认仍看新版，点了「上一版」才切过去。
 function textSrc(c){
+  if(altOn && c.alt) return c.alt.text;
   const im = (c.images||[])[curImg];
   return (im && im.eff) ? im.eff : c;
 }
@@ -750,11 +812,25 @@ function markDiff(line, base){
   }).join('');
 }
 
+// 新版覆盖旧稿的卡：卡图只有当前这一张，效果文本给两版切换，默认新版
+function altBar(alt){
+  return `<div class="altbar"><span class="albl">效果文本</span>
+    <div class="altseg">
+      <button class="${altOn?'':'on'}" onclick="setAlt(false)">当前版</button>
+      <button class="${altOn?'on':''}" title="${esc(alt.label||'上一版')}" onclick="setAlt(true)">上一版</button>
+    </div>
+    <span class="alhint">${altOn?'存档旧稿 · 同时是对比基准':'金色 = 与上一版不同的地方'}</span></div>`;
+}
+function setAlt(v){ altOn=v; renderText(); }
+
 function renderText(){
   const c = curCard; if(!c) return;
   const src = textSrc(c);
-  const own = src !== c;
-  const baseNorm = own ? plainAll(c) : '';
+  const alt = c.alt || null;
+  const own = src !== c;                    // 显示的不是当前启用文本（图版本旧稿 / 存档旧稿）
+  // 对比基准：手上有旧稿存档时，拿旧稿当基准（金标在当前版上）；否则看旧图版本时以当前启用文本为基准。
+  const baseNorm = alt ? (altOn ? '' : plainAll(alt.text)) : (own ? plainAll(c) : '');
+  const markOn = !!baseNorm;
 
   // 四个文本字段常互相重复（同一段效果被分别写进进化/超进化框），按正文去重
   const blocks = [], seen = [];
@@ -770,14 +846,24 @@ function renderText(){
     : own ? '该版本卡图没有效果文字。' : '该卡暂无文字效果（仅有成卡图）。';
   let html = blocks.length
     ? blocks.map((b,i)=>(i?'<div class="effsep"></div>':'') +
-        `<p>${b.map(ln=>own?markDiff(ln,baseNorm):ln).join('<br>')}</p>`).join('')
+        `<p>${b.map(ln=>markOn?markDiff(ln,baseNorm):ln).join('<br>')}</p>`).join('')
     : `<p style="color:#727984">${empty}</p>`;
-  const subHtml = src.crest ? subPanel(subKind(src.crest), src.crest, baseNorm, own) : '';
+  // 共用信仰的体系（咒死体系 / 日月信仰）：面板标题带上信仰本名，写成「信仰：汝命当绝」，
+  // 否则只写「信仰」看不出是哪一个。
+  const sk = src.crest ? subKind(src.crest) : null;
+  if(sk && sk.cls==='faith' && c.faithName) sk.title = '信仰：' + c.faithName;
+  const subHtml = sk ? subPanel(sk, src.crest, baseNorm, markOn) : '';
   // 提示只放在真正有高亮的那一块：差异在正文里就放正文下方，在纹章面板里就放纹章面板里
+  const dn = '金色为与' + (alt ? '上一版' : '最新版') + '文本不同的地方';
   if(html.includes('class="vmark"'))
-    html += '<div class="diffnote">金色为与当前启用文本（最新版）不同的地方</div>';
+    html += '<div class="diffnote">' + dn + '</div>';
   $('#effPanel').innerHTML = html;
   $('#subHost').innerHTML = subHtml;
+  // 旧稿存档：默认看新版，按钮切到上一版
+  const ah = $('#altHost');
+  if(ah) ah.innerHTML = alt ? altBar(alt) : '';
+  // 共用信仰的体系：信仰面板照卡面原文显示，下面用小字给一个「看同信仰其他卡」的入口
+  const fh = $('#faithHost'); if(fh) fh.innerHTML = subHtml && c.faithName ? faithMore(c.faithName) : '';
   const rh = $('#refHost'); if(rh) rh.innerHTML = subBlock(c);   // 切版本后「附属卡牌」跟着换
 
   // 切版本后文本区淡入一次，避免「换了但看不出变化」
@@ -797,7 +883,7 @@ function subPanel(kind, txt, base, own){
         `<p>${b.map(ln=>own?markDiff(ln,base):ln).join('<br>')}</p>`).join('')
     : txt;
   const note = inner.includes('class="vmark"')
-    ? '<div class="diffnote">金色为与当前启用文本（最新版）不同的地方</div>' : '';
+    ? '<div class="diffnote">金色为与' + (curCard && curCard.alt ? '上一版' : '最新版') + '文本不同的地方</div>' : '';
   return `<div class="subpanel ${kind.cls}"><div class="subhead">${icon}${esc(kind.title)}</div>
     <div class="subbody">${inner}${note}</div></div>`;
 }
@@ -808,11 +894,13 @@ function updateEdges(){
 }
 
 // 版本标签：优先取文件名里的版本号（ver2 / v1.5 / 卡图2），否则最新一张标「最新」、其余标「旧版」
+// 版本标题：带 ver 号的就用 ver 号；没有的话按「这张卡图有没有自己的文本」判断，
+// 不能按索引——有的卡作者要保留旧版为默认，images[0] 反而是旧版。
 function verCap(im, n){
   const lb = im.label || '';
   const m = lb.match(/[vV]er\s*[\d.]+|[vV]\d+(?:\.\d+)?|[·・]\s*[\d.]+/);
   if(m) return m[0].replace(/^[vV]/, 'v');
-  return n===0 ? '最新' : '旧版';
+  return im.eff ? '旧版' : '最新';
 }
 
 // 卡图区渲染：单张显示当前版本，多版本靠下方缩略图切换（不再并排）
@@ -841,7 +929,7 @@ function renderGallery(){
   if(imgs.length>1){
     const hasOld = imgs.some((x,i)=>i!==curImg && x.eff);
     const tag = im.eff ? '<span class="vtag">本版效果</span>'
-              : (hasOld ? '<span class="vtag cur">当前启用文本</span>' : '');
+              : (hasOld ? '<span class="vtag cur">最新版文本</span>' : '');
     vb.className='vbar show';
     vb.innerHTML = `<span>共 ${imgs.length} 个版本</span><b>${esc(verCap(im,curImg))}</b>` + tag +
       '<span class="hint">点下方缩略图切换</span>';
@@ -857,7 +945,7 @@ function renderGallery(){
   }
 }
 
-function pickVer(n){ curImg=n; renderGallery(); renderInfo(curCard); renderText(); }
+function pickVer(n){ curImg=n; altOn=false; renderGallery(); renderInfo(curCard); renderText(); }
 function setView(v){
   curView=v;
   $('#vtFace').classList.toggle('on',v==='face');
@@ -883,6 +971,28 @@ function viewSeries(){
   closeModal(); apply();
   window.scrollTo({top:0,behavior:'smooth'});
 }
+// 小系列：只在大类里再收窄一层（图鉴的系列筛选仍然只有大类）
+function viewSubSeries(){
+  const c=curCard; if(!c || !c.subSeries){ toast('这张卡不在任何小系列里'); return; }
+  state.series=c.series; state.subSeries=c.subSeries; state.faith=null;
+  document.querySelectorAll('.chip').forEach(x=>{
+    x.classList.toggle('on', x.dataset.key==='series' && x.dataset.val===c.series);
+  });
+  closeModal(); apply();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+// 共用信仰：只按信仰本名收窄，跟小系列筛选互斥
+function viewFaith(){
+  const c=curCard; if(!c || !c.faithName){ toast('这张卡没有共用信仰'); return; }
+  state.faith=c.faithName; state.subSeries=null;
+  if(c.series) state.series=c.series;
+  document.querySelectorAll('.chip').forEach(x=>{
+    x.classList.toggle('on', x.dataset.key==='series' && x.dataset.val===c.series);
+  });
+  closeModal(); apply();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function clearSubSeries(){ state.subSeries=null; state.faith=null; apply(); }
 
 init();
 </script>
