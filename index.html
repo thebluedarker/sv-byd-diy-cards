@@ -227,6 +227,17 @@
   .altseg button:hover{color:var(--gold-2);background:rgba(201,173,116,.1)}
   .altseg button.on{background:rgba(201,173,116,.2);color:#ffe9bd}
   .altbar .alhint{font-size:11px;color:#6f7583}
+  /* 对比开关 + 「本版删掉的内容」 */
+  .cmpbtn{background:none;border:1px solid rgba(201,173,116,.3);border-radius:4px;color:#8b94a2;
+    font:inherit;font-size:11px;letter-spacing:.04em;padding:4px 9px;cursor:pointer;transition:.16s}
+  .cmpbtn:hover{color:var(--gold-2);border-color:rgba(201,173,116,.55)}
+  .cmpbtn.on{color:#ffe9bd;background:rgba(201,173,116,.16);border-color:rgba(201,173,116,.55)}
+  .diffmiss{margin-top:12px;padding-top:11px;border-top:1px dashed rgba(201,173,116,.22);
+    font-size:12.5px;line-height:1.9;color:#7f8794}
+  .diffmiss .dmt{display:block;font-size:11px;letter-spacing:.08em;color:#8b7a58;margin-bottom:4px}
+  .diffmiss del{color:#8a8494;text-decoration-color:rgba(200,120,120,.7);
+    text-decoration-thickness:1px;margin-right:2px}
+
   /* 效果条目之间的分隔线：两端渐隐的金线 */
   .effsep{height:1px;margin:19px 0;
     background:linear-gradient(90deg,rgba(201,173,116,0),rgba(201,173,116,.62) 10%,
@@ -375,7 +386,7 @@
 <script src="data/cards.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curView = 'face', curVer = 0;
+let DATA = [], SUBS = [], META = {}, filtered = [], state = {}, curIndex = -1, curCard = null, curView = 'face', curVer = 0, diffOn = false;
 const RARE_CLS = {'虹':'c-虹','金':'c-金','银':'c-银','铜':'c-铜'};
 const CLS_COLOR = {'精灵':'#6dbf82','皇家护卫':'#d9b263','皇家':'#d9b263','巫师':'#9b84d8','龙族':'#d97a4e',
   '梦魇':'#8f6cd4','主教':'#dfcd8c','超越者':'#5fb6c9','中立':'#94a0ad'};
@@ -721,7 +732,7 @@ function renderInfo(c){
 }
 
 function openCard(c){
-  curCard=c; curVer=0;
+  curCard=c; curVer=0; diffOn=false;
   const hasImg = !!(c.images && c.images.length);
   const ghost = !!c.ghost;                          // 只有名字、没有卡图和数值
   // 有图无数据的卡：默认展示「原图说明」，效果文字在说明图里才看得到
@@ -831,7 +842,7 @@ function verName(c,n){
   if(!verImgs(c) && c.others && c.others[n-1] && c.others[n-1].label) return c.others[n-1].label;
   return '其他版本' + n;
 }
-// 版本切换条：卡图的旧版、文本的其他版本走同一个控件
+// 版本切换条：卡图的旧版、文本的其他版本走同一个控件。对比默认关闭，需要时手动开。
 function verBar(c){
   const total = verTotal(c), segs = [];
   for(let n=0;n<total;n++){
@@ -840,17 +851,42 @@ function verBar(c){
     segs.push(`<button class="${curVer===n?'on':''}" title="${esc(tip)}"
       onclick="setVer(${n})">${esc(verName(c,n))}</button>`);
   }
+  const hint = !diffOn ? `共 ${total} 个版本`
+    : (curVer ? '金色 = 新增或改写的句子' : '当前版为对比基准');
   return `<div class="altbar"><span class="albl">版本</span>
     <div class="altseg">${segs.join('')}</div>
-    <span class="alhint">${curVer?'金色 = 与当前版不同的地方':'当前版为对比基准'}</span></div>`;
+    <button class="cmpbtn ${diffOn?'on':''}" onclick="toggleDiff()"
+      title="显示与其他版本的差异（默认关闭）">对比 ${diffOn?'开':'关'}</button>
+    <span class="alhint">${hint}</span></div>`;
+}
+function toggleDiff(){ diffOn=!diffOn; renderText(); }
+
+// 按句切分：对比「删掉/缺少」的内容要用它——被删的句子在当前版里根本不存在
+function docSentences(src){
+  const out=[];
+  ['effect','effect2','effect3','evolve','super'].forEach(k=>{
+    if(!src || !src[k]) return;
+    String(src[k]).split(/(?<=[。！？；])/).forEach(s=>{
+      const n=s.replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+      if(n.length>=6 && !out.includes(n)) out.push(n);
+    });
+  });
+  return out;
+}
+function missingBlock(baseSrc, curSrc){
+  const cur = new Set(docSentences(curSrc));
+  const gone = docSentences(baseSrc).filter(s=>!cur.has(s));
+  if(!gone.length) return '';
+  return `<div class="diffmiss"><span class="dmt">当前版有、本版没有</span>` +
+    gone.map(s=>`<del>${esc(s)}</del>`).join('') + `</div>`;
 }
 
 function renderText(){
   const c = curCard; if(!c) return;
   const src = textSrc(c);
   const own = src !== c;                    // 显示的不是当前版文本（图版本旧稿 / 存档其他版本）
-  // 当前版就是对比基准；切到其他版本时才标金。
-  const baseNorm = curVer>0 ? plainAll(verText(c,0)) : '';
+  // 当前版就是对比基准；对比开关打开、并且在看其他版本时才标金。
+  const baseNorm = (diffOn && curVer>0) ? plainAll(verText(c,0)) : '';
   const markOn = !!baseNorm;
 
   // 四个文本字段常互相重复（同一段效果被分别写进进化/超进化框），按正文去重
@@ -873,10 +909,14 @@ function renderText(){
   // 否则只写「信仰」看不出是哪一个。
   const sk = src.crest ? subKind(src.crest) : null;
   if(sk && sk.cls==='faith' && c.faithName) sk.title = '信仰：' + c.faithName;
-  const subHtml = sk ? subPanel(sk, src.crest, baseNorm, markOn) : '';
+  const baseCrest = (diffOn && curVer>0) ? (verText(c,0).crest || '') : '';
+  const subHtml = sk ? subPanel(sk, src.crest, baseNorm, markOn, baseCrest) : '';
   // 提示只放在真正有高亮的那一块：差异在正文里就放正文下方，在纹章面板里就放纹章面板里
   if(html.includes('class="vmark"'))
     html += '<div class="diffnote">金色为与当前版文本不同的地方</div>';
+  if(diffOn && curVer>0){
+    html += missingBlock(verText(c,0), src);
+  }
   $('#effPanel').innerHTML = html;
   $('#subHost').innerHTML = subHtml;
   // 多版本：卡图旧版 / 存档其他版本都从这条切
@@ -891,7 +931,7 @@ function renderText(){
   ep.classList.remove('swap'); void ep.offsetWidth; ep.classList.add('swap');
 }
 
-function subPanel(kind, txt, base, own){
+function subPanel(kind, txt, base, own, baseCrest){
   const cost = (curCard && curCard.subCost != null) ? curCard.subCost : null;
   // 卡面上「激奏 / 结晶」前面的圆圈里就是费用数字，标题照着来：圆圈换成数字，后面跟词条名
   const icon = cost!=null
@@ -904,8 +944,9 @@ function subPanel(kind, txt, base, own){
     : txt;
   const note = inner.includes('class="vmark"')
     ? '<div class="diffnote">金色为与当前版文本不同的地方</div>' : '';
+  const miss = baseCrest ? missingBlock({crest: baseCrest}, {crest: txt}) : '';
   return `<div class="subpanel ${kind.cls}"><div class="subhead">${icon}${esc(kind.title)}</div>
-    <div class="subbody">${inner}${note}</div></div>`;
+    <div class="subbody">${inner}${note}${miss}</div></div>`;
 }
 
 function updateEdges(){
