@@ -713,7 +713,7 @@ function renderInfo(c){
   const vIm = verImg(c, curVer);
   const vCost = (vIm && vIm.eff && vIm.eff.cost!==undefined) ? vIm.eff.cost : c.cost;
   if(vCost!==null && vCost!==undefined && vCost!=='')
-    info.push(infoRow('费用', String(vCost) + (String(vCost)!==String(c.cost) ? '（旧版）' : '')));
+    info.push(infoRow('费用', String(vCost) + (String(vCost)!==String(c.cost) ? '（该版本）' : '')));
   if(c.attack||c.defence) info.push(infoRow('攻击 / 体力', `${c.attack||'—'} / ${c.defence||'—'}`));
   if(c.trait) info.push(infoRow('类型词条', c.trait));
   if(c.illus) info.push(infoRow('画师', c.illus));
