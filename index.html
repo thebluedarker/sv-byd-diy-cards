@@ -724,7 +724,13 @@ function renderInfo(c){
   const vCost = (vIm && vIm.eff && vIm.eff.cost!==undefined) ? vIm.eff.cost : c.cost;
   if(vCost!==null && vCost!==undefined && vCost!=='')
     info.push(infoRow('费用', String(vCost) + (String(vCost)!==String(c.cost) ? '（该版本）' : '')));
-  if(c.attack||c.defence) info.push(infoRow('攻击 / 体力', `${c.attack||'—'} / ${c.defence||'—'}`));
+  // 改版连攻防一起改的（不为己身的魔女 0/8 → 0/4 → 4/4），跟着当前这版卡图走
+  const _vAtk = (vIm && vIm.eff && vIm.eff.attack!==undefined) ? vIm.eff.attack : c.attack;
+  const _vDef = (vIm && vIm.eff && vIm.eff.defence!==undefined) ? vIm.eff.defence : c.defence;
+  if(_vAtk||_vDef){
+    const _chg = (String(_vAtk)!==String(c.attack||'') || String(_vDef)!==String(c.defence||''));
+    info.push(infoRow('攻击 / 体力', `${_vAtk||'—'} / ${_vDef||'—'}` + (_chg?'（该版本）':'')));
+  }
   if(c.trait) info.push(infoRow('类型词条', c.trait));
   if(c.illus) info.push(infoRow('画师', c.illus));
   if(c.date) info.push(infoRow('日期', c.date));
