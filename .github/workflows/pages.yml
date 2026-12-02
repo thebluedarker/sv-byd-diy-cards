@@ -29,9 +29,14 @@ jobs:
       # 站点两百多 MB，.git 再占一份，先剔掉再打包，产物更小、上传也更快
       - name: Strip .git before packaging
         run: rm -rf .git
+      # _build 是构建脚本与数据表，留在仓库里但不该出现在公开站点上
+      - name: Package site without _build
+        run: |
+          mkdir -p /tmp/site
+          rsync -a --exclude=_build --exclude=.github ./ /tmp/site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: /tmp/site
       # deploy-pages 偶尔在产物刚上传完、API 还没能查到时报
       # 「No artifacts named "github-pages" were found for this workflow run」，
       # 等十几秒再试一次基本就过了；两次都失败才算真失败。
