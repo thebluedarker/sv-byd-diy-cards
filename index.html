@@ -208,6 +208,9 @@
   .rightcol{padding:30px 30px 26px;display:flex;flex-direction:column;min-width:0}
   .d-title{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:.02em}
   .d-sub{font-size:11.5px;color:var(--dim);letter-spacing:.08em;margin-bottom:16px}
+  /* 作者换过名的卡：.d-sub 的下边距已被占用，这里回到 0，靠 margin-top 顶开正文 */
+  .d-alias{font-size:11.5px;color:var(--gold-deep);letter-spacing:.06em;margin:-10px 0 16px}
+  .refaka{margin-top:8px;font-size:11px;color:var(--gold-deep);line-height:1.6}
   .effpanel{background:rgba(255,255,255,.032);border:1px solid var(--line);border-radius:6px;
     padding:20px 22px;font-size:14.5px;line-height:1.95;color:#dcdfe4}
   .effpanel p{margin:0;white-space:pre-wrap;word-break:break-word}
@@ -667,11 +670,16 @@ function subBlock(c){
   const refs = (vRefs || c.refs || []).filter(r => !isAura(r));
   if(!refs.length) return '';
   const chips = refs.map(r=> r.id
-      ? `<span class="refchip" onclick="openById('${r.id}')">${esc(r.n)}</span>`
+      ? `<span class="refchip" onclick="openById('${r.id}')"${r.alias?` title="卡面上的「${esc(r.n)}」在卡库里叫「${esc(byId(r.id)&&byId(r.id).name||r.n)}」，是同一张卡"`:''}>${esc(r.n)}</span>`
       : `<span class="refchip nolink" title="这张卡生成它，但作者没有为它单独做过卡">${esc(r.n)}</span>`).join('');
+  // 作者换过名的（如「咏赞礼器」= 卡库里的「癫狂咒器」）：点进去是同一张卡，说清楚免得以为跳错
+  const akas = refs.filter(r=>r.alias && r.id).map(r=>{
+    const t = byId(r.id);
+    return `<div class="refaka">「${esc(r.n)}」在卡库里叫「${esc(t?t.name:r.id)}」，是同一张卡。</div>`;
+  }).join('');
   return `<div class="subrefs"><div class="sublabel">附属卡牌</div>
     <div class="refchips">${chips}</div>
-    <div class="refhint">这张卡召唤 / 生成的衍生物，点卡名可以看详情。</div></div>`;
+    <div class="refhint">这张卡召唤 / 生成的衍生物，点卡名可以看详情。</div>${akas}</div>`;
 }
 
 // 共用信仰的体系（咒死体系 / 日月信仰）：信仰正文按卡面原文显示在信仰面板里，
@@ -685,11 +693,15 @@ function faithMore(name){
 
 // 点卡名跳到另一张卡：当前列表里有就正常打开；没有（比如附属卡牌被开关挡着）
 // 就单独打开这一张，不改列表、也不打开「显示附属卡牌」的总开关。
+function byId(id){
+  if(!id) return null;
+  return DATA.find(x=>x.id===id) || SUBS.find(x=>x.id===id) || null;
+}
 function openById(id){
   if(!id) return;
   const i = filtered.findIndex(c=>c.id===id);
   if(i>=0) return openModal(i);
-  const c = DATA.find(x=>x.id===id) || SUBS.find(x=>x.id===id);
+  const c = byId(id);
   if(c) return openGhost(c);            // 只占弹层，不占列表位置
 }
 
@@ -752,6 +764,7 @@ function openCard(c){
   d.innerHTML = `
     <h2 class="d-title">${esc(c.name)}${badge}</h2>
     <div class="d-sub">${sub2}</div>
+    ${(c.alsoKnownAs&&c.alsoKnownAs.length)?`<div class="d-alias">又称：${c.alsoKnownAs.map(esc).join('、')}</div>`:''}
 
     <div id="altHost"></div>
     <div class="effpanel" id="effPanel"></div>
