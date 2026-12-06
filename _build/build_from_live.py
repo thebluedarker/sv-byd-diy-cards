@@ -6,7 +6,7 @@
 - 无图的卡：images 留空，前端渲染数据占位卡
 输出: site/data/cards.json + cards.js
 """
-import json, os, re, html, glob, collections
+import json, os, re, html, glob, collections, datetime
 from opencc import OpenCC
 
 HERE = os.path.dirname(os.path.abspath(__file__))   # site/_build
@@ -177,6 +177,11 @@ def num(v, default=-1):
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rel_assets.json')
 VERSION_TEXT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'version_text.json')
 VERSION_TEXT = json.load(open(VERSION_TEXT_FILE, encoding='utf-8')) if os.path.exists(VERSION_TEXT_FILE) else {}
+# 每一版卡图的日期：默认取源 png 的保存时间。18 张多版本卡逐张核对过——卡库里记住的日期
+# 都等于最新那张图的 mtime，所以 mtime 可以当「这一稿什么时候画的」用。
+# 极少数图被重存过导致 mtime 失真的，在 version_date.json 里按卡名 + 源图 rel 钉死。
+VERSION_DATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'version_date.json')
+VERSION_DATE = json.load(open(VERSION_DATE_FILE, encoding='utf-8')) if os.path.exists(VERSION_DATE_FILE) else {}
 # 源数据里个别卡面字段（如费用）没跟着改版更新，用卡图核对后在这里覆盖，避免每次都手改 json
 CARD_OVERRIDE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_override.json')
 CARD_OVERRIDE = json.load(open(CARD_OVERRIDE_FILE, encoding='utf-8')) if os.path.exists(CARD_OVERRIDE_FILE) else {}
@@ -239,6 +244,23 @@ for it in files.values():
     by_bare[it['bkey']].append(it)
 print('原图文件:', len(files))
 
+def _ds(s):
+    """'2025-11-03' -> timestamp；认不出来返回 None"""
+    try:
+        return datetime.datetime.strptime((s or '').strip()[:10], '%Y-%m-%d').timestamp()
+    except ValueError:
+        return None
+
+def vdate(name, rel):
+    """这一版卡图的成稿日期：先看 version_date.json 的人工值，再退回源图 mtime"""
+    d = (VERSION_DATE.get(name) or {}).get(rel)
+    if d:
+        return d
+    it = files.get(rel)
+    if not it:
+        return ''
+    return datetime.datetime.fromtimestamp(it['mtime']).strftime('%Y-%m-%d')
+
 def tokens(s):
     return [t for t in re.split(r'[·・]', s or '') if t]
 
@@ -248,14 +270,18 @@ print('实时库卡数:', len(raw))
 
 uniq = []
 seen = set()
+DUPS = collections.defaultdict(list)   # key -> 同名的其它 json 记录（作者把旧稿另存成了一条卡）
 for c in raw:
     name = (c.get('cardName') or '').strip()
     key = norm(name)
-    if not key or key in seen:
+    if not key:
+        continue
+    if key in seen:
+        DUPS[key].append(c)
         continue
     seen.add(key)
     uniq.append((c, name, key))
-print('去重后卡数:', len(uniq))
+print('去重后卡数:', len(uniq), '| 同名多条:', sum(len(v) for v in DUPS.values()))
 
 # ---------- 4. 分轮匹配（精确优先，避免互相抢图） ----------
 used_rel = set()
@@ -453,11 +479,33 @@ for c, name, key in uniq:
         if not a:
             continue
         assets.append({'img': a['img'], 'thumb': a['thumb'], 'face': a.get('face') or a['thumb'],
-                       'label': a['label'] or it['base'], 'rel': it['rel']})
+                       'label': a['label'] or it['base'], 'rel': it['rel'],
+                       'date': vdate(name, it['rel'])})
     # 作者同一张卡留了好几稿卡图（ver0/ver1/联动），但只想展示其中两版：override 里点名剔除
     _drop = _ov.get('dropRels') or []
     if _drop:
         assets = [a for a in assets if a['rel'] not in _drop]
+
+    # 同名多条（作者把同一张卡的旧稿另存成了一条 json 记录）：卡面时间和哪一稿记的日期最接近，
+    # 哪一稿就是卡面上印的正文；其余各带自己的日期，收成可切换的旧版/新版。
+    # 已经用 prev / merge / version_text 手工排过版的卡不参与，免得打乱人工核对结果。
+    _dups = DUPS.get(key) or []
+    _dup_alts = []
+    if _dups and not (_ov.get('prev') or _ov.get('merge') or _ov.get('keepAllVersions')
+                      or VERSION_TEXT.get(name)):
+        _imgt = max([it['mtime'] for it in imgs] or [0])
+        _cands = [c] + list(_dups)
+        if _ov.get('preferEntry'):
+            _cands.sort(key=lambda x: 0 if (x.get('date_string') or '').strip() == _ov['preferEntry'] else 1)
+        else:
+            _cands.sort(key=lambda x: abs((_ds(x.get('date_string')) or _imgt) - _imgt) if _imgt else 0)
+        _prim = _cands[0]
+        _dup_alts = [x for x in _cands[1:] if x is not _prim]
+        if _prim is not c:
+            print('  [同名多条] %s：正文取 %s 那一条（卡面 %s）'
+                  % (name, (_prim.get('date_string') or '').strip(),
+                     datetime.datetime.fromtimestamp(_imgt).strftime('%Y-%m-%d') if _imgt else '无图'))
+            c = _prim
 
     rel0 = assets[0]['rel'] if assets else ''
     series = rel0.split('/')[0] if '/' in rel0 else '—'
@@ -600,14 +648,15 @@ for c, name, key in uniq:
 
     _prev_list = list(_ov.get('prev') or [])
     if _prev_list:
-        others.append({'label': '其他版本1', 'text': dict(_cur)})
+        others.append({'label': '其他版本1', 'date': _prev_list[0].get('date') or '',
+                       'text': dict(_cur)})
         _t0 = _prev_list[0].get('text') or {}
         for k in _tf:
             if _t0.get(k) is not None:
                 _cur[k] = bbcode_to_html(_t0.get(k))
         for _i, _pv in enumerate(_prev_list[1:], start=2):
             _pt = _snap(_pv.get('text') or {}, conv=True)
-            others.append({'label': '其他版本%d' % _i,
+            others.append({'label': '其他版本%d' % _i, 'date': _pv.get('date') or '',
                            'text': {k: (_pt.get(k) if _pt.get(k) is not None else _cur.get(k))
                                     for k in _tf}})
         effect, effect2, effect3 = _cur['effect'], _cur['effect2'], _cur['effect3']
@@ -621,12 +670,22 @@ for c, name, key in uniq:
                 _oimg = ((_oc.get('images') or [{}])[0] or {}).get('img') or ''
                 _nimg = ((assets or [{}])[0] or {}).get('img') or ''
                 if _oimg and _oimg != _nimg and os.path.exists(os.path.join(SITE, _oimg)):
-                    others.append({'label': '其他版本1',
+                    others.append({'label': '其他版本1', 'date': _oc.get('date') or '',
                                    'text': {k: (_new.get(k) or '') for k in _tf}})
                     _cur = {k: (_oc.get(k) or '') for k in _tf}
                     effect, effect2, effect3 = _cur['effect'], _cur['effect2'], _cur['effect3']
                     evolve, sup, crest = _cur['evolve'], _cur['super'], _cur['crest']
                     AUTO_ALT.append(name)
+
+    # 同名多条里没被选中当正文的那几稿：文本跟已收录的版本不重复才收，各带自己的日期。
+    for _x in _dup_alts:
+        _xt = slots_of(_x)
+        if all((_xt.get(k) or '') == (_cur.get(k) or '') for k in _tf):
+            continue
+        if any(all((_xt.get(k) or '') == (o['text'].get(k) or '') for k in _tf) for o in others):
+            continue
+        others.append({'label': '其他版本%d' % (len(others) + 1),
+                       'date': (_x.get('date_string') or '').strip(), 'text': _xt})
 
     # 激奏 / 结晶 / 启动 的费用在印卡机里是图标（crest_1_img = cost_N.png），文本里没有数字。
     # 站上照卡面的样子把数值放到标题旁（「激奏 0」），所以这里单独取出来。

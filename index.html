@@ -229,6 +229,8 @@
     padding:4px 11px;cursor:pointer;letter-spacing:.04em;transition:.16s}
   .altseg button:hover{color:var(--gold-2);background:rgba(201,173,116,.1)}
   .altseg button.on{background:rgba(201,173,116,.2);color:#ffe9bd}
+  .altseg button .vd{display:block;font-size:9px;line-height:1.25;color:#6b7280;letter-spacing:.01em;margin-top:1px}
+  .altseg button.on .vd{color:#c9ad74}
   .altbar .alhint{font-size:11px;color:#6f7583}
   /* 对比开关 + 「本版删掉的内容」 */
   .cmpbtn{background:none;border:1px solid rgba(201,173,116,.3);border-radius:4px;color:#8b94a2;
@@ -733,7 +735,12 @@ function renderInfo(c){
   }
   if(c.trait) info.push(infoRow('类型词条', c.trait));
   if(c.illus) info.push(infoRow('画师', c.illus));
-  if(c.date) info.push(infoRow('日期', c.date));
+  // 日期跟着当前这版走：翻旧版时显示那一稿自己的成稿日期
+  const _vd = verDate(c, curVer);
+  if(_vd || c.date){
+    const _dd = _vd || c.date;
+    info.push(infoRow('日期', String(_dd) + ((_vd && c.date && _vd!==c.date) ? '（该版本）' : '')));
+  }
   if(c.source!=='official') info.push(infoRow('DIY', '渐染悲凉'));
   // 分类 = 大类 · 小系列（卡图所在子文件夹，体系与关键字/AAA关键字/诅咒 → 诅咒）。
   // 小系列那几个字本身就是入口：点一下只看同一体系的卡。大类筛选仍然只有大类这一级。
@@ -861,14 +868,26 @@ function verName(c,n){
   if(!verImgs(c) && c.others && c.others[n-1] && c.others[n-1].label) return c.others[n-1].label;
   return '其他版本' + n;
 }
+// 每一版自己的成稿日期：有卡图的取那张图的日期，纯文本旧版取存档里记的日期。
+// 都没有就留空（不拿当前版日期冒充）。
+function verDate(c,n){
+  // 当前版的日期以卡库记的为准（作者填的那天），旧版才用那一稿图自己的时间
+  if(!n && c.date) return c.date;
+  const ims = verImgs(c);
+  if(ims){ const im = ims[Math.max(0,Math.min(n,ims.length-1))]; return (im && im.date) || ''; }
+  if(n>0 && c.others && c.others[n-1]) return c.others[n-1].date || '';
+  const im = (c.images||[])[0];
+  return (im && im.date) || '';
+}
 // 版本切换条：卡图的旧版、文本的其他版本走同一个控件。对比默认关闭，需要时手动开。
 function verBar(c){
   const total = verTotal(c), segs = [];
   for(let n=0;n<total;n++){
     const im = verImg(c,n);
-    const tip = (im && im.label) ? im.label : '';
+    const dt = verDate(c,n);
+    const tip = [(im && im.label)||'', dt].filter(Boolean).join(' · ');
     segs.push(`<button class="${curVer===n?'on':''}" title="${esc(tip)}"
-      onclick="setVer(${n})">${esc(verName(c,n))}</button>`);
+      onclick="setVer(${n})">${esc(verName(c,n))}${dt?`<span class="vd">${esc(dt)}</span>`:''}</button>`);
   }
   const hint = !diffOn ? `共 ${total} 个版本`
     : (curVer ? '金色 = 新增或改写，删除线 = 原文' : '当前版为对比基准');
@@ -1037,8 +1056,9 @@ function renderGallery(){
     th.style.display='flex';
     th.innerHTML = vims.map((x,n)=>{
       const src = curView==='face' ? (x.face||x.thumb||x.img) : (x.thumb||x.img);
+      const dt = verDate(c,n);
       return `<img src="${src}" class="${n===curVer?'on':''}" onclick="setVer(${n})"
-        title="${esc(verName(c,n))}${x.label?' · '+esc(x.label):''}">`;
+        title="${esc(verName(c,n))}${x.label?' · '+esc(x.label):''}${dt?' · '+esc(dt):''}">`;
     }).join('');
   } else {
     th.innerHTML=''; th.style.display='none';
