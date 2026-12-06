@@ -725,22 +725,18 @@ function renderInfo(c){
   const vIm = verImg(c, curVer);
   const vCost = (vIm && vIm.eff && vIm.eff.cost!==undefined) ? vIm.eff.cost : c.cost;
   if(vCost!==null && vCost!==undefined && vCost!=='')
-    info.push(infoRow('费用', String(vCost) + (String(vCost)!==String(c.cost) ? '（该版本）' : '')));
+    info.push(infoRow('费用', String(vCost)));
   // 改版连攻防一起改的（不为己身的魔女 0/8 → 0/4 → 4/4），跟着当前这版卡图走
   const _vAtk = (vIm && vIm.eff && vIm.eff.attack!==undefined) ? vIm.eff.attack : c.attack;
   const _vDef = (vIm && vIm.eff && vIm.eff.defence!==undefined) ? vIm.eff.defence : c.defence;
   if(_vAtk||_vDef){
-    const _chg = (String(_vAtk)!==String(c.attack||'') || String(_vDef)!==String(c.defence||''));
-    info.push(infoRow('攻击 / 体力', `${_vAtk||'—'} / ${_vDef||'—'}` + (_chg?'（该版本）':'')));
+    info.push(infoRow('攻击 / 体力', `${_vAtk||'—'} / ${_vDef||'—'}`));
   }
   if(c.trait) info.push(infoRow('类型词条', c.trait));
   if(c.illus) info.push(infoRow('画师', c.illus));
   // 日期跟着当前这版走：翻旧版时显示那一稿自己的成稿日期
   const _vd = verDate(c, curVer);
-  if(_vd || c.date){
-    const _dd = _vd || c.date;
-    info.push(infoRow('日期', String(_dd) + ((_vd && c.date && _vd!==c.date) ? '（该版本）' : '')));
-  }
+  if(_vd || c.date) info.push(infoRow('日期', String(_vd || c.date)));
   if(c.source!=='official') info.push(infoRow('DIY', '渐染悲凉'));
   // 分类 = 大类 · 小系列（卡图所在子文件夹，体系与关键字/AAA关键字/诅咒 → 诅咒）。
   // 小系列那几个字本身就是入口：点一下只看同一体系的卡。大类筛选仍然只有大类这一级。
