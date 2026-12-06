@@ -21,13 +21,14 @@
   "skip": true,
   "_why": "已由「邀约共舞的血族」的 merge 并入，不再单独成卡"
  },
- "倦客不知身近远": {
-  "prev": [
-   {
-    "label": "倦客不知身近远（旧版）",
-    "img": "images/i46_0.jpg",
-    "thumb": "thumbs/i46_0.jpg",
-    "face": "cardface/i46_0.webp",
+  "倦客不知身近远": {
+   "prev": [
+    {
+     "label": "倦客不知身近远（旧版）",
+     "img": "images/i46_0.jpg",
+     "thumb": "thumbs/i46_0.jpg",
+     "face": "cardface/i46_0.webp",
+     "date": "2026-11-17",
     "text": {
      "effect": "【[color=#ffdf1f]吟唱[/color]_4】\n【[color=#ffdf1f]谢幕曲[/color]】若因倒计数归零被破坏，则破坏战场上的所有随从。",
      "effect2": "费用X【[color=#ffdf1f]启动[/color]】回复自己的主战者X点生命值。【[color=#ffdf1f]模式[/color]】选择1项能力发动。X为本护符的【[color=#ffdf1f]启动[/color]】次数+1。\n（1）本护符倒计数-1。\n（2）本护符倒计数+1。"
