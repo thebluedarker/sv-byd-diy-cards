@@ -229,8 +229,6 @@
     padding:4px 11px;cursor:pointer;letter-spacing:.04em;transition:.16s}
   .altseg button:hover{color:var(--gold-2);background:rgba(201,173,116,.1)}
   .altseg button.on{background:rgba(201,173,116,.2);color:#ffe9bd}
-  .altseg button .vd{display:block;font-size:9px;line-height:1.25;color:#6b7280;letter-spacing:.01em;margin-top:1px}
-  .altseg button.on .vd{color:#c9ad74}
   .altbar .alhint{font-size:11px;color:#6f7583}
   /* 对比开关 + 「本版删掉的内容」 */
   .cmpbtn{background:none;border:1px solid rgba(201,173,116,.3);border-radius:4px;color:#8b94a2;
@@ -883,7 +881,7 @@ function verBar(c){
     const dt = verDate(c,n);
     const tip = [(im && im.label)||'', dt].filter(Boolean).join(' · ');
     segs.push(`<button class="${curVer===n?'on':''}" title="${esc(tip)}"
-      onclick="setVer(${n})">${esc(verName(c,n))}${dt?`<span class="vd">${esc(dt)}</span>`:''}</button>`);
+      onclick="setVer(${n})">${esc(verName(c,n))}</button>`);
   }
   const hint = !diffOn ? `共 ${total} 个版本`
     : (curVer ? '金色 = 新增或改写，删除线 = 原文' : '当前版为对比基准');
