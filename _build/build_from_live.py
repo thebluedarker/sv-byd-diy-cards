@@ -84,6 +84,27 @@ def unwrap(s):
             out[-1] = out[-1].rstrip() + t
     return '\n'.join(out)
 
+_TAGRE = re.compile(r'<(/?)(span|strong|em|u)(?:\s[^>]*)?>', re.I)
+def balance_tags(s):
+    """白色 [color] 的开标签被丢弃后会留下孤立的 </span>；它夹在「】」后面还会让前端
+    误判这一行没结束（于是把下一行接上来，如「【吟唱 1】」吞掉后面的【谢幕曲】）。
+    这里按栈配平：多余的闭标签去掉，没闭合的补上。"""
+    stack, drop = [], []
+    for m in _TAGRE.finditer(s):
+        name = m.group(2).lower()
+        if m.group(1):
+            if stack and stack[-1] == name:
+                stack.pop()
+            else:
+                drop.append((m.start(), m.end()))
+        else:
+            stack.append(name)
+    for a, b in sorted(drop, reverse=True):
+        s = s[:a] + s[b:]
+    if stack:
+        s = s + ''.join('</%s>' % t for t in reversed(stack))
+    return s
+
 def tidy(s):
     """整理印卡机文本：连续分隔线合并、空行当作分隔线、清掉排版空格与落单闭合标签"""
     if not s:
@@ -99,7 +120,7 @@ def tidy(s):
     s = re.sub(r'^\s*' + SPLIT_MARK + r'\s*', '', s)
     s = re.sub(r'\s*' + SPLIT_MARK + r'\s*$', '', s)
     s = re.sub(r'(?:</span>|</strong>|</em>|</u>)+\s*$', '', s.strip())  # 白色开标签被丢弃后残留的闭标签
-    return s.strip()
+    return balance_tags(s.strip())
 
 def bbcode_to_html(text):
     if not text or not text.strip():
@@ -113,13 +134,14 @@ def bbcode_to_html(text):
     # 印卡机用自己的分隔线图片切段，这里要保留成标记，不能当普通插图删掉。
     # 同一张 detail_spit.png 有两种用法：宽度拉满（2350/无尺寸，原生宽度）= 真分隔线；
     # width=1~2 = 作者拿来撑行距的隐形占位，只是排版留白，绝不能当分隔线。
+    # 另外有的稿子里图片路径被导出成了字面量 SPLIT（[img width=2380]SPLIT[/img]），同一个意思，一并认。
     def _spit(m):
         attrs = m.group(1) or ''
         w = re.search(r'width\s*=\s*(\d+)', attrs, flags=re.I)
         if w and int(w.group(1)) < 100:
             return '\n'                       # 隐形占位：留一个换行，交给 unwrap 决定是否接回去
         return '\n' + SPLIT_MARK + '\n'       # 真分隔线
-    s = re.sub(r'\[img([^\]]*)\]\s*res://img/effect/detail_spit\.png\s*\[/img\]',
+    s = re.sub(r'\[img([^\]]*)\]\s*(?:res://img/effect/detail_spit\.png|SPLIT)\s*\[/img\]',
                _spit, s, flags=re.I)
     s = re.sub(r'\[img[^\]]*\][^\[]*\[/img\]', '', s, flags=re.I)
     s = re.sub(r'\[/?img[^\]]*\]', '', s, flags=re.I)
