@@ -559,7 +559,9 @@ function renderGrid(){
     const thumb = im
       ? `<img src="${im.face||im.thumb}" alt="${esc(c.name)}" loading="lazy">`
       : phCard(c);
-    const cnt = c.images && c.images.length>1 ? `<span class="imgcount">${c.images.length}版</span>`:'';
+    // 多版本提示按「版本总数」算：有的卡只有一张图，旧版只存了文本（其他版本N），同样算多版本
+    const vTot = verTotal(c);
+    const cnt = vTot>1 ? `<span class="imgcount">${vTot}版</span>`:'';
     const only = c.isSub ? `<span class="imgcount sub">${esc(c.subLabel||'附属卡牌')}</span>`
                : (im && !c.hasData) ? `<span class="imgcount only">仅图</span>`:'';
     return `<div class="card" onclick="openModal(${i})" title="${esc(c.name)}">
