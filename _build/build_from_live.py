@@ -471,6 +471,12 @@ for c, name, key in uniq:
     if _ov.get('skip'):
         print('  [skip] %s（已并进其它卡，不再单独成卡）' % name)
         continue
+    # 作者给卡改过名、但 json 里还是旧名：站内按新名显示，旧名照样能搜到。
+    # key 仍用旧名，所以 id 不变，旧的深链接不会失效。
+    _old_name = name
+    if _ov.get('rename'):
+        name = _ov['rename']
+        print('  [rename] %s → %s' % (_old_name, name))
     imgs = [files[r] for r in match.get(key, []) if r in files]
     imgs.sort(key=lambda x: -x['mtime'])  # 最新版本在前
     assets = []
@@ -736,6 +742,9 @@ for c, name, key in uniq:
     plain = re.sub(r'<[^>]+>', '', ' '.join([effect, effect2, crest, evolve, sup]))
     card['search'] = simp(name + ' ' + card['cls'] + ' ' + card['trait'] + ' ' + plain
                           + ' ' + _alt_txt).lower()
+    if name != _old_name:                 # 改过名的卡：旧名记成别名，也能搜到
+        card['aliases'] = [_old_name]
+        card['search'] += ' ' + simp(_old_name).lower()
     cards.append(card)
 
 # 按职业+费用+卡名排序（前端会再排，这里给个稳定默认）
