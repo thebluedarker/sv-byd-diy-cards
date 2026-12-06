@@ -257,6 +257,8 @@ MANUAL_IMG = {
     '倒转的《厄运之轮》': ['命运之轮.png'],
     '唤灵人偶': ['“联动”/黑魂和老头环/复仇者.png'],
     '抵达彼端的绘者': ['体系与关键字/成全的代价体系/触及彼端的绘者.png'],
+    # 卡名带书名号，文件名是简称；两稿都要收（ver1 是新版、始终的愚者 是旧版）
+    '始终的《愚者》·琳库鲁': ['始终的愚者ver1.png', '始终的愚者.png'],
 }
 for c, name, key in uniq:
     if name in MANUAL_IMG:
@@ -728,12 +730,32 @@ for c in cards:
         if c['id'] not in s['from']:
             s['from'].append(c['id'])
             s['fromNames'].append(c['name'])
-for i, s in enumerate(sub_order):
-    s['id'] = 's%03d' % i
+# 附属卡的 id 也固定下来：按位置编号的话，新插一张衍生物/纹章就会把后面所有 sXXX 平移，
+# 已经分享出去的 ?card=sXXX 会指到别的卡上。这里用 id_map.json 里 sub:<卡名> 的持久映射。
+_SUBK = 'sub:'
+SUBID = {k[len(_SUBK):]: v for k, v in IDMAP.items() if k.startswith(_SUBK)}
+_used_s = {v for v in SUBID.values()}
+_next_s = max([int(v[1:]) for v in _used_s if re.fullmatch(r's\d+', v)] or [-1]) + 1
+for s in sub_order:
+    sid = SUBID.get(s['name'])
+    if not sid:
+        while 's%03d' % _next_s in _used_s:
+            _next_s += 1
+        sid = 's%03d' % _next_s
+        SUBID[s['name']] = sid
+        _used_s.add(sid)
+        _next_s += 1
+    s['id'] = sid
     s['cls'] = '附属'
     s['type'] = {'token': '衍生物', 'crest': '纹章', 'faith': '信仰',
                  'accel': '激奏', 'crystal': '结晶'}[s['kind']]
     s['search'] = (s['name'] + ' 附属卡牌 ' + s['type'] + ' ' + ' '.join(s['fromNames'])).lower()
+
+# 把附属卡映射一并写回 id_map.json（上一处只写了卡牌，sub 要等这里才全）
+for _n, _sid in SUBID.items():
+    IDMAP[_SUBK + _n] = _sid
+json.dump(dict(sorted(IDMAP.items(), key=lambda kv: kv[1])), open(IDMAP_FILE, 'w', encoding='utf-8'),
+          ensure_ascii=False, indent=1)
 
 # 影之诗WB官网（简体）里能查到的衍生物：把职业/费用/攻防/能力补上，做成一张「有数据、没成卡图」的卡。
 # 数据来自 official/fetch_tokens.py 抓的官网卡牌页，数值按官网卡面读。

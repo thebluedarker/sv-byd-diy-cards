@@ -3478,5 +3478,23 @@
 "thumb": "thumbs/x22_0.jpg",
 "face": "cardface/x22_0.webp",
 "label": "生命的盛宴"
+},
+"癫疯之作/相爱的证明.png": {
+"img": "images/x24_0.jpg",
+"thumb": "thumbs/x24_0.jpg",
+"face": "cardface/x24_0.webp",
+"label": "相爱的证明"
+},
+"趋同演化.png": {
+"img": "images/x25_0.jpg",
+"thumb": "thumbs/x25_0.jpg",
+"face": "cardface/x25_0.webp",
+"label": "趋同演化"
+},
+"始终的愚者ver1.png": {
+"img": "images/x26_0.jpg",
+"thumb": "thumbs/x26_0.jpg",
+"face": "cardface/x26_0.webp",
+"label": "始终的愚者ver1"
 }
 }

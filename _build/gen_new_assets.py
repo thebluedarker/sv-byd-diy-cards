@@ -57,7 +57,15 @@ for c in live:
         by_stem.setdefault(stem(n), c)
 
 
+# 文件名和卡名对不上（卡名带书名号/花名，文件名是简称）时，靠这表指定类型/稀有度，免得裁错边框颜色
+MANUAL_META = {
+    '始终的愚者ver1': ('随从', '虹'),      # 卡名：始终的《愚者》·琳库鲁
+}
+
 def lookup(base):
+    m = MANUAL_META.get(stem(base)) or MANUAL_META.get(base)
+    if m:
+        return m
     c = by_stem.get(stem(base))
     if c is None:
         for n, cc in by_stem.items():
