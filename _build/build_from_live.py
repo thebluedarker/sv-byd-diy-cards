@@ -652,6 +652,17 @@ for c, name, key in uniq:
     _cur = {'effect': effect, 'effect2': effect2, 'effect3': effect3,
             'evolve': evolve, 'super': sup, 'crest': crest}
 
+    # 实时库正文落后于卡面时（作者改了卡、库里的字段没跟上），用 override 的 text 改正文。
+    # 只写要改的字段，其余保持库里的值；写法跟 version_text 一样用 BBCode。
+    _ov_txt = _ov.get('text') or {}
+    if _ov_txt:
+        for k in _tf:
+            if _ov_txt.get(k) is not None:
+                _cur[k] = bbcode_to_html(_ov_txt[k])
+        effect, effect2, effect3 = _cur['effect'], _cur['effect2'], _cur['effect3']
+        evolve, sup, crest = _cur['evolve'], _cur['super'], _cur['crest']
+        print('  [text] %s：正文按卡面覆盖（%s）' % (name, ' / '.join(k for k in _tf if _ov_txt.get(k) is not None)))
+
     _prev_list = list(_ov.get('prev') or [])
     if _prev_list:
         others.append({'label': '其他版本1', 'date': _prev_list[0].get('date') or '',
@@ -669,8 +680,9 @@ for c, name, key in uniq:
         evolve, sup, crest = _cur['evolve'], _cur['super'], _cur['crest']
     else:
         # 卡图换了、文本也变了 = 新稿覆盖旧稿：旧稿当当前版，新稿收成「其他版本1」
+        # 正文已经用 override text 人工定稿的卡不参与（否则会被上一次构建的结果顶回去）
         _oc = OLD_CARDS.get(name)
-        if _oc:
+        if _oc and not _ov_txt:
             _new = dict(_cur)
             if any((_oc.get(k) or '') != (_new.get(k) or '') for k in _tf):
                 _oimg = ((_oc.get('images') or [{}])[0] or {}).get('img') or ''

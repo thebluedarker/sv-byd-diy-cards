@@ -868,7 +868,12 @@ function verName(c,n){
 // 都没有就留空（不拿当前版日期冒充）。
 function verDate(c,n){
   // 当前版的日期以卡库记的为准（作者填的那天），旧版才用那一稿图自己的时间
-  if(!n && c.date) return c.date;
+  if(!n && c.date){
+    const d0 = ((c.images||[])[0]||{}).date;
+    // 同一天出了两稿（只在 version_date 里记到时分）：用图上的时刻，才看得出先后
+    if(d0 && d0!==c.date && d0.indexOf(c.date)===0) return d0;
+    return c.date;
+  }
   const ims = verImgs(c);
   if(ims){ const im = ims[Math.max(0,Math.min(n,ims.length-1))]; return (im && im.date) || ''; }
   if(n>0 && c.others && c.others[n-1]) return c.others[n-1].date || '';
