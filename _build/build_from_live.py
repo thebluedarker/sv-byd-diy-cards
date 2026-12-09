@@ -602,6 +602,21 @@ for c, name, key in uniq:
                      for n in refs_of([e.get(k) or '' for k in
                                        ('effect', 'effect2', 'effect3', 'crest', 'evolve', 'super')], name)]
 
+    # 实时库正文落后于卡面时（作者改了卡、库里的字段没跟上），用 override 的 text 改正文。
+    # 只写要改的字段，其余保持库里的值；写法跟 version_text 一样用 BBCode。
+    # 必须放在版本去重之前：「新旧版是否同文」要比的是卡面这一版真正的正文。
+    _ov_txt = _ov.get('text') or {}
+    if _ov_txt:
+        _v = {'effect': effect, 'effect2': effect2, 'effect3': effect3,
+              'evolve': evolve, 'super': sup, 'crest': crest}
+        for _k, _val in _ov_txt.items():
+            if _k in _v and _val is not None:
+                _v[_k] = bbcode_to_html(_val)
+        effect, effect2, effect3 = _v['effect'], _v['effect2'], _v['effect3']
+        evolve, sup, crest = _v['evolve'], _v['super'], _v['crest']
+        print('  [text] %s：正文按卡面覆盖（%s）'
+              % (name, ' / '.join(k for k in _ov_txt if k in _v)))
+
     # 旧卡图如果读不出它自己那版的效果，留着就只能顶着「最新版」的文字显示，等于张冠李戴。
     # 这种版本直接删掉，只留最新一张 + 真正有自己文本（且确实不同）的旧版。
     cur_fields = {'effect': effect, 'effect2': effect2, 'effect3': effect3,
@@ -656,17 +671,6 @@ for c, name, key in uniq:
 
     _cur = {'effect': effect, 'effect2': effect2, 'effect3': effect3,
             'evolve': evolve, 'super': sup, 'crest': crest}
-
-    # 实时库正文落后于卡面时（作者改了卡、库里的字段没跟上），用 override 的 text 改正文。
-    # 只写要改的字段，其余保持库里的值；写法跟 version_text 一样用 BBCode。
-    _ov_txt = _ov.get('text') or {}
-    if _ov_txt:
-        for k in _tf:
-            if _ov_txt.get(k) is not None:
-                _cur[k] = bbcode_to_html(_ov_txt[k])
-        effect, effect2, effect3 = _cur['effect'], _cur['effect2'], _cur['effect3']
-        evolve, sup, crest = _cur['evolve'], _cur['super'], _cur['crest']
-        print('  [text] %s：正文按卡面覆盖（%s）' % (name, ' / '.join(k for k in _tf if _ov_txt.get(k) is not None)))
 
     _prev_list = list(_ov.get('prev') or [])
     if _prev_list:
