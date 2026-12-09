@@ -307,13 +307,18 @@ MANUAL_IMG = {
     '抵达彼端的绘者': ['体系与关键字/成全的代价体系/触及彼端的绘者.png'],
     # 卡名带书名号，文件名是简称；两稿都要收（ver1 是新版、始终的愚者 是旧版）
     '始终的《愚者》·琳库鲁': ['始终的愚者ver1.png', '始终的愚者.png'],
+    # 旧稿文件名带副标题（葛尔黛），精确名对不上；这张只改过描述、卡图沿用这一张
+    '被诞生的渴求': ['“联动”/鸣潮/被诞生的渴求（葛尔黛）.png'],
 }
 for c, name, key in uniq:
     if name in MANUAL_IMG:
         take(key, [r for r in MANUAL_IMG[name] if r in files], 'manual')
 
 # 第1轮：归一化名完全相同（含 ver 变体，保证同一张卡的多版本都归到它）
+# 人工指定过的不再覆盖：卡名归一化会把「（副标题）」「verX」都算同族，会把不该收的稿一起抢进来
 for c, name, key in uniq:
+    if key in match:
+        continue
     take(key, [x['rel'] for x in by_norm.get(key, [])], 'exact')
 
 # 第2轮：去掉全部标点后相同

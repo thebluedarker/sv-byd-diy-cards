@@ -3496,5 +3496,35 @@
 "thumb": "thumbs/x26_0.jpg",
 "face": "cardface/x26_0.webp",
 "label": "始终的愚者ver1"
+},
+"“联动”/鸣潮/回归性原理ver0.png": {
+"img": "images/x27_0.jpg",
+"thumb": "thumbs/x27_0.jpg",
+"face": "cardface/x27_0.webp",
+"label": "回归性原理ver0"
+},
+"“联动”/鸣潮/回归性原理ver1.png": {
+"img": "images/x28_0.jpg",
+"thumb": "thumbs/x28_0.jpg",
+"face": "cardface/x28_0.webp",
+"label": "回归性原理ver1"
+},
+"“联动”/鸣潮/被诞生的渴求（葛尔黛）ver0.1.png": {
+"img": "images/x29_0.jpg",
+"thumb": "thumbs/x29_0.jpg",
+"face": "cardface/x29_0.webp",
+"label": "被诞生的渴求（葛尔黛）ver0.1"
+},
+"“联动”/黑魂和老头环/血祭.png": {
+"img": "images/x30_0.jpg",
+"thumb": "thumbs/x30_0.jpg",
+"face": "cardface/x30_0.webp",
+"label": "血祭"
+},
+"烬身烛蛾.png": {
+"img": "images/x31_0.jpg",
+"thumb": "thumbs/x31_0.jpg",
+"face": "cardface/x31_0.webp",
+"label": "烬身烛蛾"
 }
 }
